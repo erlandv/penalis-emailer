@@ -1,362 +1,123 @@
 === Penalis Emailer ===
 Contributors: penalis
-Tags: email, notification, post, author, smtp, markdown, admin
+Tags: email, newsletter, writers, bulk-email, queue, markdown, admin
 Requires at least: 6.6
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 2.3.3
+Stable tag: 3.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Automatically notify post authors via HTML email when posts are published, with a comprehensive admin interface for manual email management.
+Compose and send manual bulk email announcements to Penalis writers with background queue processing, drafts, CC support, and delivery history.
 
 == Description ==
 
-Penalis Emailer is a professional WordPress plugin that streamlines communication with your content creators. It automatically sends beautiful HTML email notifications to post authors when their posts are published, and provides a powerful admin interface for sending custom emails to selected users.
+Penalis Emailer is an internal WordPress plugin built for [Penalis](https://penalis.com) to send manual announcements and editorial updates to registered writers (`penalis_writer`, `author`, and `contributor` roles). Transactional emails (registration, password reset, and editorial publication notices) are handled by **Penalis Platform**; Penalis Emailer focuses exclusively on administrator-initiated manual and bulk emails.
 
-**Note:** This plugin was originally developed for internal use at Penalis to manage post author notifications on our website. However, we've made it publicly available so others can use it in their projects if they find it useful.
+Key features:
 
-= Key Features =
-
-* **Automatic Notifications** - Sends HTML email notifications to post authors when their posts are published
-* **Manual Email Interface** - Comprehensive admin interface for sending emails to selected users with markdown support
-* **Email Queue System** - Emails are sent asynchronously in the background via WP-Cron, preventing timeouts on large recipient lists
-* **Email Draft Management** - Save, load, edit, and send email drafts with team collaboration transparency (created by, last edited by, sent by)
-* **Queue Monitor** - Dedicated admin page to monitor active jobs, view progress, configure queue settings, and cancel running jobs
-* **Auto-Save** - Drafts are automatically saved every 60 seconds while composing
-* **Markdown Support** - Write emails in markdown with automatic HTML conversion
-* **HTML Email Templates** - Professional, responsive email templates with dynamic placeholders
-* **Email Preview** - Preview emails before sending
-* **Email History & Management** - Dedicated history page with separate tabs for manual and automatic emails, bulk delete, and clear all functionality
-* **Duplicate Prevention** - Prevents sending multiple emails for the same post
-* **SMTP Compatible** - Works seamlessly with any SMTP plugin
-* **Highly Extensible** - Rich filter and action hooks for customization
-* **Security First** - Implements nonces, capability checks, and input sanitization
-
-= Technical Highlights =
-
-* **Clean Architecture** - Built with SOLID principles and modern design patterns
-* **Service Container** - Automatic dependency injection and resolution
-* **Repository Pattern** - Clean data access abstraction
-* **Custom Database Tables** - Dedicated tables for email logs, queue, and drafts for better scalability
-* **Background Processing** - WP-Cron based queue with configurable batch size, throttle delay, and retry backoff
-* **Validation System** - Flexible, reusable validation with custom rules
-* **Exception Handling** - Comprehensive error handling
-* **Well Documented** - Extensive inline documentation and architecture guides
-
-= Use Cases =
-
-* **Multi-Author Blogs** - Notify authors when their posts go live
-* **Editorial Workflow** - Keep contributors informed about publication status
-* **Content Teams** - Send announcements and updates to selected team members
-* **Newsletter Alternative** - Send custom emails written in markdown to authors and contributors
-* **Audit Trail** - Track all email communications with comprehensive logging
-
-= Automatic Email Notifications =
-
-Once activated, the plugin automatically sends email notifications to post authors when their posts are published. The email includes:
-
-* Personalized greeting with author's name
-* Post title
-* Link to the published post
-* Professional HTML template
-
-= Manual Email Sending =
-
-The admin interface allows you to:
-
-* Compose emails in markdown
-* Select recipients from authors and contributors
-* Preview emails before sending
-* Use dynamic placeholders
-* Track email history in dedicated history page
-
-Starting from v2.0.0, emails are sent asynchronously in the background via WP-Cron. After clicking Send, a progress banner appears showing real-time delivery status. This prevents PHP timeouts when sending to large recipient lists.
-
-= Email Draft Management =
-
-Save email drafts and manage them from a dedicated page:
-
-* Save drafts manually or via auto-save (every 60 seconds)
-* Load drafts from the Compose page dropdown
-* View all drafts in the Drafts management page
-* Bulk delete drafts
-* Team transparency: see who created, last edited, and sent each draft
-
-= Email History & Management =
-
-View and manage all sent emails in a dedicated history page:
-
-* **Separate Tabs** - Manual and automatic emails in dedicated tabs for better organization
-* **Comprehensive Tracking** - All emails logged with timestamp, recipients, sender, and status
-* **Bulk Delete** - Select multiple emails and delete them at once using WordPress-style bulk actions
-* **Clear All History** - Remove all emails from a specific tab (manual or automatic) with double confirmation
-* **Optimized Views** - Manual tab shows subject, recipients, sent by, and timestamp; Automatic tab shows post title, recipient, and timestamp
-
-Delete operations:
-* Check one or more email entries and use bulk delete action
-* Clear all history for manual or automatic emails separately
-* Double confirmation required for clear all operations for safety
-
-= Queue Monitor =
-
-Monitor and manage background email sending jobs from a dedicated admin page:
-
-* **Active Jobs** - View all running jobs with progress bars and sent/pending/failed counts
-* **Recently Completed** - History of the last 10 completed jobs
-* **Cancel Jobs** - Stop a running job without affecting already-sent emails
-* **Queue Settings** - Configure batch size, throttle delay, interval between batches, and max retry attempts
-* **Queue Statistics** - Breakdown of all items in the queue by status
-* **Throughput Estimate** - Auto-calculated emails/minute based on current settings
-* **Cron Health** - Warning if WP-Cron is disabled or no run is scheduled
-
-= Email Template Customization =
-
-Customize the automatic email template with:
-
-* Markdown support for easy formatting
-* Dynamic placeholders: `{AUTHOR_NAME}`, `{POST_TITLE}`, `{POST_URL}`
-* Live preview
-* Reset to default option
-
-= Developer Friendly =
-
-Penalis Emailer is built with developers in mind:
-
-* Clean, well-documented code
-* SOLID principles throughout
-* Comprehensive filter and action hooks
-* Easy to extend and customize
-* Repository pattern for data access
-* Service container for dependency injection
+* **Manual Email Composer.** Two-column WordPress admin workspace with Markdown formatting, dynamic recipient placeholders (`{USER_NAME}`, `{USER_EMAIL}`, `{USERNAME}`, `{DATE}`, `{SITE_NAME}`, `{SITE_URL}`), live HTML preview modal, and single-recipient CC support for administrators and editors.
+* **Smart Writer Selection.** Supports `penalis_writer`, `author`, and `contributor` roles with AJAX search, infinite scroll, and role-based quick-select buttons (**All**, **Writers**, **Authors**, **Contributors**). Automatically excludes accounts marked as `pending` or `suspended` by Penalis Platform.
+* **Background Queue Processing.** Enqueues recipients into a dedicated database table and delivers emails asynchronously in configurable batches via WP-Cron with per-email throttling and exponential retry backoff (5 minutes, 15 minutes, then permanently failed).
+* **Draft Management & Auto-Save.** Drafts are auto-saved every 60 seconds while composing and stored in a dedicated table with team transparency (created by, last edited by, and sent by).
+* **Queue Monitor & Real-Time Progress.** Track active jobs with live progress banners, cancel running jobs without affecting already-sent emails, and inspect WP-Cron health.
+* **Email History.** View sent manual emails with recipient counts, recipient names (with overflow tooltips), CC addresses, sender attribution, and bulk delete / clear tools.
+* **Centralized Settings.** Configure Default From Name, Header Logo URL, Queue & Throttling parameters (batch size, throttle delay, batch interval, max retries), and opt-in data deletion on uninstall.
+* **Namespace-Isolated Architecture.** All PHP classes use the `Penalis_Emailer_` prefix so the plugin runs cleanly alongside Penalis Platform, Penalis Event, and Penalis Login.
 
 == Installation ==
 
-= Automatic Installation =
+1. Upload the `penalis-emailer` plugin folder to `wp-content/plugins/penalis-emailer/`, or install the release ZIP via **Plugins → Add New → Upload Plugin**.
+2. Activate **Penalis Emailer** in **Plugins**.
+3. Open **Penalis Email → Settings** (`admin.php?page=penalis-emailer-settings`) to review sender branding, queue throttling, and uninstall settings.
+4. Configure an SMTP plugin (e.g., FluentSMTP or WP Mail SMTP) and ensure WP-Cron or a real server cron runs reliably for background queue processing.
 
-1. Log in to your WordPress admin panel
-2. Navigate to Plugins → Add New
-3. Search for "Penalis Emailer"
-4. Click "Install Now" and then "Activate"
-
-= Manual Installation =
-
-1. Download the plugin ZIP file
-2. Log in to your WordPress admin panel
-3. Navigate to Plugins → Add New → Upload Plugin
-4. Choose the ZIP file and click "Install Now"
-5. Click "Activate Plugin"
-
-= After Activation =
-
-1. Navigate to **Penalis Email** in the WordPress admin menu
-2. (Optional) Configure your SMTP settings using an SMTP plugin for reliable delivery
-3. (Optional) Customize the email template in **Penalis Email → Template Settings**
-4. (Optional) Adjust queue settings in **Penalis Email → Queue Monitor**
+Activation is non-destructive: it creates or upgrades three custom tables (`penalis_email_log`, `penalis_email_queue`, `penalis_email_draft`) via `dbDelta()`.
 
 == Frequently Asked Questions ==
 
-= Does this plugin send emails automatically? =
+= Who can access Penalis Emailer? =
 
-Yes! Once activated, the plugin automatically sends email notifications to post authors when their posts are published. No configuration needed.
+Starting from v3.0.0, Penalis Emailer is strictly **Administrator-only** (`manage_options`).
 
-= Can I send custom emails to selected users? =
+= Does Penalis Emailer send automatic emails when posts are published? =
 
-Absolutely! Navigate to **Penalis Email → Compose** to send custom emails to selected authors and contributors.
+No. Automatic post-publish notification emails were removed in v3.0.0 because transactional editorial emails are now handled by **Penalis Platform**.
 
-= Why don't emails send immediately after clicking Send? =
+= Which users appear in the recipients list? =
 
-Starting from v2.0.0, emails are sent asynchronously via WP-Cron in the background. This prevents PHP timeouts when sending to large recipient lists. A progress banner will appear showing real-time delivery status. You can also monitor progress from **Penalis Email → Queue Monitor**.
-
-= Can I save an email as a draft? =
-
-Yes! Click "Save Draft" on the Compose page. Drafts are also auto-saved every 60 seconds while composing. Manage all drafts from **Penalis Email → Drafts**.
-
-= Can I monitor the email sending progress? =
-
-Yes! A progress banner appears automatically after queuing emails. You can also visit **Penalis Email → Queue Monitor** for detailed job status, configuration, and the ability to cancel running jobs.
+Active users with the `penalis_writer`, `author`, or `contributor` role. Accounts with `_penalis_account_status` set to `pending` or `suspended` are automatically excluded. You can customize the eligible roles via the `penalis_eligible_roles` filter.
 
 = Does it work with SMTP plugins? =
 
-Yes! Penalis Emailer uses WordPress's native `wp_mail()` function, making it fully compatible with any SMTP plugin like WP Mail SMTP, Easy WP SMTP, Post SMTP, or FluentSMTP.
+Yes. Penalis Emailer sends all messages through WordPress's native `wp_mail()`, making it compatible with any SMTP plugin.
 
-= Can I customize the email template? =
+= What happens if an email fails to send? =
 
-Yes! Navigate to **Penalis Email → Template Settings** to customize the automatic email template. You can use markdown for easy formatting and dynamic placeholders.
+Failed queue items are automatically retried with exponential backoff (5 minutes, then 15 minutes) up to the configured max retry attempts (default: 3), after which they are marked permanently failed. You can inspect failures in **Penalis Email → Queue Monitor**.
 
-= What placeholders are available? =
+= What happens when I delete the plugin? =
 
-The following placeholders are available:
-* `{AUTHOR_NAME}` - Recipient's display name
-* `{POST_TITLE}` - Post title
-* `{POST_URL}` - Post permalink
-* `{USER_NAME}` - User's display name (for manual emails)
-* `{USER_EMAIL}` - User's email address
-* `{DATE}` - Current date
-* `{SITE_NAME}` - Website name
-* `{SITE_URL}` - Website URL
+By default, all database tables, logs, drafts, and settings are preserved so reinstalling or updating never causes accidental data loss. To remove all data on uninstall, explicitly enable **Delete all plugin data when uninstalling** under **Penalis Email → Settings**.
 
-= Can I preview emails before sending? =
+== Changelog ==
 
-Yes! The compose page includes a preview button that shows exactly how your email will look.
+= 3.0.0 =
+* **Breaking:** Removed all automatic post-publish email features (`transition_post_status` hook, auto-email template editor, Automatic Emails history tab, post-meta tracking, and related AJAX/JS handlers). Transactional publish emails are now handled by Penalis Platform.
+* **Breaking:** Renamed all PHP classes, interfaces, and exceptions from `Penalis_*` to `Penalis_Emailer_*` (and `penalis_get_service()` to `penalis_emailer_get_service()`) to eliminate class name collisions with Penalis Platform.
+* **Breaking:** Restricted all plugin admin menus and pages to Administrators only (`manage_options`), removing limited Editor access.
+* **Breaking:** Renamed the Settings admin page slug from `penalis-email-settings` to `penalis-emailer-settings` to avoid colliding with Penalis Platform's legacy email-settings redirect.
+* Added `penalis_writer` to eligible recipient roles (`['penalis_writer', 'author', 'contributor']`) and added a **Writers** quick-select button in Compose Email.
+* Added automatic exclusion of `pending` and `suspended` accounts (`_penalis_account_status`) from eligible recipient queries while keeping legacy accounts compatible.
+* Redesigned **Penalis Email → Settings** with **Sender & Branding** (Default From Name, Header Logo URL), **Queue & Throttling** (Batch Size, Throttle Delay, Batch Interval, Max Retry Attempts), and **Uninstall Settings**.
+* Updated Dashboard statistics cards to focus on **Manual Emails Sent**, **Recipients Reached**, and **Saved Drafts**.
+* Simplified Email History to display manual email logs directly without tabs.
 
-= Are emails logged? =
+= 2.3.3 =
+* Fixed a bug where clearing Automatic Email History did not clear `_penalis_email_sent` post meta.
 
-Yes! All sent emails are logged for auditing. View the history in **Penalis Email → Email History**. The history page has separate tabs for manual and automatic emails, with bulk delete and clear all functionality.
+= 2.3.2 =
+* Fixed log cleanup deletion when entries share the same `sent_at` timestamp by pruning via primary key IDs.
+* Enabled automatic log pruning after saving log entries to keep storage bounded at `LOG_CLEANUP_KEEP_COUNT` (100).
 
-= Will it send duplicate emails? =
+= 2.3.1 =
+* Applied `wp_unslash()` before `wp_kses_post()` on email body inputs to prevent unwanted backslashes around quotes.
+* Updated `Penalis_Database::tables_exist()` to use `$wpdb->prepare()` and `$wpdb->esc_like()`.
 
-No! The plugin prevents sending multiple emails for the same post publication by tracking sent emails via post meta.
+= 2.3.0 =
+* Added CC (Carbon Copy) support for single-recipient manual emails (selectable from administrators and editors).
+* Added `cc_emails` column across queue, log, and draft tables (schema version `2.0.3`).
+* Added `penalis_get_cc_users` AJAX endpoint and `CC_ELIGIBLE_ROLES` config constant.
 
-= Can I customize the plugin behavior? =
+= 2.2.0 =
+* Added opt-in Uninstall Settings (preserve data by default).
+* Added limited Editor read-only access to Automatic Email History.
 
-Yes! The plugin provides numerous filters and actions for customization. See the documentation for details.
+= 2.1.0 =
+* Added Active Jobs and Recently Completed Jobs widgets to Dashboard.
+* Added Placeholder & Formatting Guide card to Compose Email.
+* Fixed "Sent By" column showing "Unknown" for queued emails.
 
-= Is it secure? =
+= 2.0.0 =
+* Introduced WP-Cron background email queue system with batching, throttling, retry backoff, and Queue Monitor.
+* Migrated email logs and drafts from `wp_options` to dedicated custom database tables.
+* Added Draft Management with 60-second auto-save and team attribution.
+* Added AJAX infinite scroll and search for the Compose recipients sidebar.
 
-Yes! The plugin implements:
-* Nonce verification for all form submissions
-* Capability checks (only administrators can access)
-* Input sanitization and output escaping
-* SQL injection prevention via WordPress APIs
-* CSRF protection
+= 1.3.3 =
+* Added preheader text support and improved recipient overflow tooltips.
 
-= Does it support markdown? =
+= 1.3.2 =
+* Added cross-page AJAX bulk recipient selection ("All", "Authors", "Contributors").
 
-Yes! You can write emails in markdown and the plugin will automatically convert them to HTML.
+= 1.3.0 =
+* Added Dashboard landing page and pattern-based autoloader.
 
-= What happens if email sending fails? =
+= 1.2.0 =
+* Added dedicated Email History page with bulk delete and clear actions.
 
-Starting from v2.0.0, failed emails are automatically retried with exponential backoff: after 5 minutes, then 15 minutes, then marked as permanently failed. You can monitor failed items from **Penalis Email → Queue Monitor**.
+= 1.1.0 =
+* Full architecture refactor introducing service container, repository pattern, validation, and exceptions.
 
-= Can I use it with custom post types? =
-
-Currently, automatic notifications only work with the standard "post" post type. However, you can use the manual email interface for any use case.
-
-= Is it translation ready? =
-
-Yes! The plugin uses WordPress translation functions and is ready for translation.
-
-== Screenshots ==
-
-1. Compose email interface with 2-column layout, markdown support, and recipient selection
-2. Email history page showing all sent emails with filtering options
-3. Template settings page with live preview
-4. Email preview modal showing how the email will look
-5. Draft management page with table, bulk actions, and team transparency info
-6. Queue Monitor page showing active jobs, settings, and queue statistics
-7. Queue progress banner showing real-time sending status
-
-
-= Filters =
-
-**penalis_logo_url**
-Modify the logo URL in email templates.
-`add_filter('penalis_logo_url', function($url) { return $custom_url; });`
-
-**penalis_eligible_roles**
-Modify the user roles eligible for receiving emails.
-`add_filter('penalis_eligible_roles', function($roles) { return ['author', 'contributor', 'editor']; });`
-
-**penalis_auto_email_subject**
-Customize the automatic email subject line.
-`add_filter('penalis_auto_email_subject', function($subject) { return $custom_subject; });`
-
-**penalis_email_subject**
-Customize the email subject line (applies to all emails).
-`add_filter('penalis_email_subject', function($subject, $post_id) { return $custom_subject; }, 10, 2);`
-
-**penalis_email_message**
-Customize the email message content.
-`add_filter('penalis_email_message', function($message, $post_id) { return $custom_message; }, 10, 2);`
-
-**penalis_email_headers**
-Customize email headers (Reply-To, CC, BCC, etc.).
-`add_filter('penalis_email_headers', function($headers, $post_id) { return $custom_headers; }, 10, 2);`
-
-**penalis_email_recipients**
-Modify the recipient list for manual emails before they are queued.
-`add_filter('penalis_email_recipients', function($user_ids) { return $modified_user_ids; });`
-
-= Actions =
-
-**penalis_email_sent_success**
-Fired after an email is sent successfully (manual, automatic, or test).
-`add_action('penalis_email_sent_success', function($data) { /* $data contains type, subject, recipients */ });`
-
-**penalis_email_send_failed**
-Fired when email sending fails. Receives the exception object.
-`add_action('penalis_email_send_failed', function($exception) { /* Your code */ });`
-
-**penalis_email_queued**
-Fired after recipients are queued for background sending.
-`add_action('penalis_email_queued', function($data) { /* $data contains job_id, subject, recipient_count */ });`
-
-**penalis_email_send_partial_failure**
-Fired when some recipients fail within a batch.
-`add_action('penalis_email_send_partial_failure', function($results) { /* $results contains failed array */ });`
-
-= Code Examples =
-
-**Custom Email Subject with Category**
-`
-add_filter('penalis_email_subject', function($subject, $post_id) {
-    if ($post_id > 0) {
-        $category = get_the_category($post_id);
-        $category_name = !empty($category) ? $category[0]->name : 'General';
-        return '[' . $category_name . '] ' . get_the_title($post_id);
-    }
-    return $subject;
-}, 10, 2);
-`
-
-**Add Custom Footer to Emails**
-`
-add_filter('penalis_email_message', function($message, $post_id) {
-    $footer = '<div style="margin-top: 30px; text-align: center;">
-        <p>Follow us on social media</p>
-    </div>';
-    return str_replace('</body>', $footer . '</body>', $message);
-}, 10, 2);
-`
-
-**Add Reply-To Header**
-`
-add_filter('penalis_email_headers', function($headers, $post_id) {
-    $headers[] = 'Reply-To: Editorial Team <editorial@example.com>';
-    return $headers;
-}, 10, 2);
-`
-
-**Log When a Job is Queued**
-`
-add_action('penalis_email_queued', function($data) {
-    error_log('Email job queued: ' . $data['job_id'] . ' for ' . $data['recipient_count'] . ' recipients');
-});
-`
-
-= Architecture =
-
-The plugin is built with clean architecture principles:
-
-* **Presentation Layer** - Admin pages, views, assets
-* **Application Layer** - Controllers, AJAX handlers, validators
-* **Business Layer** - Email sender, queue processor, template renderer, markdown parser
-* **Data Layer** - Repositories, logger, custom database tables
-* **Infrastructure Layer** - WordPress APIs, service container, WP-Cron
-
-= Support =
-
-For support, feature requests, or bug reports, please visit the plugin's support forum or GitHub repository.
-
-== Privacy Policy ==
-
-Penalis Emailer does not collect, store, or transmit any personal data outside of your WordPress installation. All email logs are stored locally in your WordPress database.
-
-The plugin:
-* Does not send data to external servers
-* Does not use cookies
-* Does not track users
-* Only stores email logs locally for auditing purposes
-
-Email addresses and content are only used for sending emails via your configured email system (WordPress default or SMTP plugin).
+= 1.0.0 =
+* Initial release.
