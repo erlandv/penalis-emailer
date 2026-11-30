@@ -15,11 +15,11 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Class Penalis_Email_Validator
+ * Class Penalis_Emailer_Email_Validator
  *
  * Validates email data with comprehensive rules.
  */
-class Penalis_Email_Validator implements Penalis_Email_Validator_Interface {
+class Penalis_Emailer_Email_Validator implements Penalis_Emailer_Email_Validator_Interface {
     
     /**
      * Validation errors

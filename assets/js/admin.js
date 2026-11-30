@@ -32,6 +32,7 @@
             $('#user-search').on('input', this.onSearchInput.bind(this));
             $('#select-all-users-btn').on('click', this.selectAllUsers.bind(this));
             $('#deselect-all-users-btn').on('click', this.deselectAll.bind(this));
+            $('#select-writers-btn').on('click', this.selectByRole.bind(this, 'penalis_writer'));
             $('#select-authors-btn').on('click', this.selectByRole.bind(this, 'author'));
             $('#select-contributors-btn').on('click', this.selectByRole.bind(this, 'contributor'));
             // Listen to checkbox changes
@@ -317,7 +318,12 @@
         },
         
         selectByRole: function(role) {
-            const button = role === 'author' ? $('#select-authors-btn') : $('#select-contributors-btn');
+            const roleButtonMap = {
+                'penalis_writer': '#select-writers-btn',
+                'author': '#select-authors-btn',
+                'contributor': '#select-contributors-btn'
+            };
+            const button = $(roleButtonMap[role] || '#select-authors-btn');
             const originalText = button.text();
             
             // Disable button and show loading state
@@ -594,97 +600,6 @@
                 user_ids: allUserIds,
                 cc_user_ids: ccUserIds
             };
-        }
-    };
-    
-    /**
-     * Template Settings Page Handler
-     */
-    const TemplateSettingsHandler = {
-        
-        init: function() {
-            this.bindEvents();
-        },
-        
-        bindEvents: function() {
-            $('#preview-template').on('click', this.previewTemplate.bind(this));
-            $('#test-email-btn').on('click', this.sendTestEmail.bind(this));
-            $('#close-preview').on('click', this.closePreview.bind(this));
-            $('#template-preview-modal').on('click', this.closePreviewOnOutsideClick.bind(this));
-        },
-        
-        previewTemplate: function() {
-            const body = $('#email_body').val();
-            
-            // Replace placeholders with sample data
-            const preview = body
-                .replace(/{AUTHOR_NAME}/g, 'John Doe')
-                .replace(/{POST_TITLE}/g, 'Sample Post Title')
-                .replace(/{POST_URL}/g, penalisAdmin.siteUrl + '/sample-post')
-                .replace(/{TANGGAL}/g, penalisAdmin.currentDate)
-                .replace(/{DATE}/g, penalisAdmin.currentDate)
-                .replace(/{SITE_NAME}/g, penalisAdmin.siteName)
-                .replace(/{SITE_URL}/g, penalisAdmin.siteUrl);
-            
-            // Show modal with loading
-            $('#template-preview-modal').show();
-            $('#template-preview-loading').show();
-            $('#preview-iframe').hide();
-            
-            // Send AJAX request
-            $.post(penalisAdmin.ajaxUrl, {
-                action: 'penalis_preview_auto_email',
-                body: preview,
-                nonce: penalisAdmin.nonces.previewAuto
-            }, function(response) {
-                $('#template-preview-loading').hide();
-                
-                if (response.success) {
-                    $('#preview-iframe').show();
-                    const iframe = document.getElementById('preview-iframe');
-                    iframe.contentWindow.document.open();
-                    iframe.contentWindow.document.write(response.data.html);
-                    iframe.contentWindow.document.close();
-                } else {
-                    alert(penalisAdmin.i18n.previewFailed);
-                    $('#template-preview-modal').hide();
-                }
-            });
-        },
-        
-        sendTestEmail: function() {
-            const body = $('#email_body').val();
-            const button = $(this);
-            
-            if (!confirm(penalisAdmin.i18n.confirmTestEmail)) {
-                return;
-            }
-            
-            button.prop('disabled', true).text(penalisAdmin.i18n.sending);
-            
-            $.post(penalisAdmin.ajaxUrl, {
-                action: 'penalis_send_test_email',
-                body: body,
-                nonce: penalisAdmin.nonces.testEmail
-            }, function(response) {
-                button.prop('disabled', false).text(penalisAdmin.i18n.sendTestEmail);
-                
-                if (response.success) {
-                    alert(penalisAdmin.i18n.testEmailSent);
-                } else {
-                    alert(penalisAdmin.i18n.testEmailFailed + ' ' + (response.data.message || ''));
-                }
-            });
-        },
-        
-        closePreview: function() {
-            $('#template-preview-modal').hide();
-        },
-        
-        closePreviewOnOutsideClick: function(e) {
-            if (e.target === this) {
-                $(this).hide();
-            }
         }
     };
     
@@ -1748,10 +1663,6 @@
         
         if ($('.penalis-history-list').length) {
             HistoryDeleteHandler.init();
-        }
-        
-        if ($('#template-settings-form').length) {
-            TemplateSettingsHandler.init();
         }
         
         if ($('#drafts-table-body').length) {

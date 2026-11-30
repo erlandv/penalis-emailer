@@ -15,11 +15,11 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Class Penalis_Container_Exception
+ * Class Penalis_Emailer_Container_Exception
  *
  * Thrown when service container operations fail.
  */
-class Penalis_Container_Exception extends Penalis_Exception {
+class Penalis_Emailer_Container_Exception extends Penalis_Emailer_Exception {
     
     /**
      * Constructor

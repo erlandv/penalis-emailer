@@ -15,11 +15,11 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Interface Penalis_Email_Log_Repository_Interface
+ * Interface Penalis_Emailer_Email_Log_Repository_Interface
  *
  * Contract for email log storage operations.
  */
-interface Penalis_Email_Log_Repository_Interface {
+interface Penalis_Emailer_Email_Log_Repository_Interface {
     
     /**
      * Save a log entry

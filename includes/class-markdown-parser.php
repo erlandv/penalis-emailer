@@ -15,11 +15,11 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Class Penalis_Markdown_Parser
+ * Class Penalis_Emailer_Markdown_Parser
  *
  * Converts markdown text to HTML with email-safe formatting.
  */
-class Penalis_Markdown_Parser implements Penalis_Markdown_Parser_Interface {
+class Penalis_Emailer_Markdown_Parser implements Penalis_Emailer_Markdown_Parser_Interface {
     
     /**
      * Parse markdown text to HTML

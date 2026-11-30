@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Penalis Emailer
  * Plugin URI: https://github.com/erlandv/penalis-emailer
- * Description: Automatically notifies post authors via email when posts are published and manage email notifications for your contributors
+ * Description: Compose and send manual bulk email announcements to Penalis writers with background queue processing, drafts, and delivery history
  * Version: 2.3.3
  * Requires at least: 6.6
  * Requires PHP: 7.4
@@ -25,8 +25,8 @@ define('PENALIS_EMAILER_URL', plugin_dir_url(__FILE__));
 
 // Autoload classes
 spl_autoload_register(function ($class) {
-    // Only handle classes with Penalis_ prefix
-    $prefix = 'Penalis_';
+    // Only handle classes with Penalis_Emailer_ prefix
+    $prefix = 'Penalis_Emailer_';
     if (strpos($class, $prefix) !== 0) {
         return;
     }
@@ -38,7 +38,7 @@ spl_autoload_register(function ($class) {
     // Determine file type and path based on class name patterns
     $file_path = null;
     
-    // Special case: Base Penalis_Exception class
+    // Special case: Base Penalis_Emailer_Exception class
     if ($class_name === 'Exception') {
         $file_path = PENALIS_EMAILER_PATH . 'includes/exceptions/class-penalis-exception.php';
     }
@@ -82,61 +82,51 @@ function penalis_emailer_init() {
 
     // Run DB install/upgrade check on every load (cheap — only acts when version changes)
     require_once PENALIS_EMAILER_PATH . 'includes/class-database.php';
-    $installed_schema = get_option(Penalis_Database::SCHEMA_VERSION_OPTION, '0');
-    if (version_compare($installed_schema, Penalis_Database::SCHEMA_VERSION, '<')) {
-        Penalis_Database::install();
+    $installed_schema = get_option(Penalis_Emailer_Database::SCHEMA_VERSION_OPTION, '0');
+    if (version_compare($installed_schema, Penalis_Emailer_Database::SCHEMA_VERSION, '<')) {
+        Penalis_Emailer_Database::install();
     }
 
     // All other classes will be autoloaded on-demand
     // Initialize Service Container and register singletons
-    $container = Penalis_Service_Container::class;
+    $container = Penalis_Emailer_Service_Container::class;
     
     // Register core services as singletons
-    $container::singleton(Penalis_Markdown_Parser::class);
-    $container::singleton(Penalis_Email_Template::class);
-    $container::singleton(Penalis_Email_Logger::class);
-    $container::singleton(Penalis_Email_Sender::class);
-    $container::singleton(Penalis_Email_Validator::class);
+    $container::singleton(Penalis_Emailer_Markdown_Parser::class);
+    $container::singleton(Penalis_Emailer_Email_Template::class);
+    $container::singleton(Penalis_Emailer_Email_Logger::class);
+    $container::singleton(Penalis_Emailer_Email_Sender::class);
+    $container::singleton(Penalis_Emailer_Email_Validator::class);
 
     // Register repositories as singletons
     // v2.0.0: Use DB-backed repository instead of wp_options
     $container::bind(
-        Penalis_Email_Log_Repository_Interface::class,
+        Penalis_Emailer_Email_Log_Repository_Interface::class,
         function() {
-            return new Penalis_Email_Log_DB_Repository();
-        },
-        true
-    );
-
-    $container::bind(
-        Penalis_Post_Meta_Repository_Interface::class,
-        function() {
-            return new Penalis_Post_Meta_Repository(Penalis_Config::META_KEY_EMAIL_SENT);
+            return new Penalis_Emailer_Email_Log_DB_Repository();
         },
         true
     );
 
     // Queue repository (new in v2.0.0)
-    $container::singleton(Penalis_Email_Queue_Repository::class);
+    $container::singleton(Penalis_Emailer_Email_Queue_Repository::class);
 
     // Register admin pages as singletons
-    $container::singleton(Penalis_Dashboard_Page::class);
-    $container::singleton(Penalis_Compose_Page::class);
-    $container::singleton(Penalis_History_Page::class);
-    $container::singleton(Penalis_Settings_Page::class);
-    $container::singleton(Penalis_Draft_Page::class);
-    $container::singleton(Penalis_Ajax_Handler::class);
-    $container::singleton(Penalis_Queue_Monitor_Page::class);
-    $container::singleton(Penalis_Admin_Interface::class);
+    $container::singleton(Penalis_Emailer_Dashboard_Page::class);
+    $container::singleton(Penalis_Emailer_Compose_Page::class);
+    $container::singleton(Penalis_Emailer_History_Page::class);
+    $container::singleton(Penalis_Emailer_Settings_Page::class);
+    $container::singleton(Penalis_Emailer_Draft_Page::class);
+    $container::singleton(Penalis_Emailer_Ajax_Handler::class);
+    $container::singleton(Penalis_Emailer_Queue_Monitor_Page::class);
+    $container::singleton(Penalis_Emailer_Admin_Interface::class);
     
     // Get instances through container (with automatic dependency injection)
-    $sender    = $container::get(Penalis_Email_Sender::class);
-    $processor = $container::get(Penalis_Email_Queue_Processor::class);
-    $admin     = $container::get(Penalis_Admin_Interface::class);
+    $processor = $container::get(Penalis_Emailer_Email_Queue_Processor::class);
+    $admin     = $container::get(Penalis_Emailer_Admin_Interface::class);
     
     // Register hooks
-    add_action('transition_post_status', [$sender, 'handle_post_status_transition'], 10, 3);
-    add_action(Penalis_Config::CRON_HOOK, [$processor, 'process_batch']);
+    add_action(Penalis_Emailer_Config::CRON_HOOK, [$processor, 'process_batch']);
     $admin->register_hooks();
 }
 add_action('plugins_loaded', 'penalis_emailer_init');
@@ -149,8 +139,8 @@ add_action('plugins_loaded', 'penalis_emailer_init');
  * @param string $class Class name to retrieve
  * @return object Instance of the requested class
  */
-function penalis_get_service(string $class) {
-    return Penalis_Service_Container::get($class);
+function penalis_emailer_get_service(string $class) {
+    return Penalis_Emailer_Service_Container::get($class);
 }
 
 // ============================================================================
@@ -163,7 +153,7 @@ function penalis_get_service(string $class) {
 function penalis_emailer_activate(): void {
     require_once PENALIS_EMAILER_PATH . 'includes/class-config.php';
     require_once PENALIS_EMAILER_PATH . 'includes/class-database.php';
-    Penalis_Database::install();
+    Penalis_Emailer_Database::install();
 }
 register_activation_hook(__FILE__, 'penalis_emailer_activate');
 
@@ -171,10 +161,10 @@ register_activation_hook(__FILE__, 'penalis_emailer_activate');
  * Plugin deactivation: clear scheduled cron events.
  */
 function penalis_emailer_deactivate(): void {
-    $timestamp = wp_next_scheduled(Penalis_Config::CRON_HOOK);
+    $timestamp = wp_next_scheduled(Penalis_Emailer_Config::CRON_HOOK);
     if ($timestamp) {
-        wp_unschedule_event($timestamp, Penalis_Config::CRON_HOOK);
+        wp_unschedule_event($timestamp, Penalis_Emailer_Config::CRON_HOOK);
     }
-    wp_clear_scheduled_hook(Penalis_Config::CRON_HOOK);
+    wp_clear_scheduled_hook(Penalis_Emailer_Config::CRON_HOOK);
 }
 register_deactivation_hook(__FILE__, 'penalis_emailer_deactivate');

@@ -15,11 +15,11 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Class Penalis_Email_Log_Options_Repository
+ * Class Penalis_Emailer_Email_Log_Options_Repository
  *
  * Stores email logs using WordPress Options API.
  */
-class Penalis_Email_Log_Options_Repository implements Penalis_Email_Log_Repository_Interface {
+class Penalis_Emailer_Email_Log_Options_Repository implements Penalis_Emailer_Email_Log_Repository_Interface {
     
     /**
      * Options key for storing logs

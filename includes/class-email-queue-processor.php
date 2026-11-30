@@ -16,44 +16,44 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Class Penalis_Email_Queue_Processor
+ * Class Penalis_Emailer_Email_Queue_Processor
  *
  * Handles background processing of the email queue.
  */
-class Penalis_Email_Queue_Processor {
+class Penalis_Emailer_Email_Queue_Processor {
 
     /**
      * Queue repository
      *
-     * @var Penalis_Email_Queue_Repository
+     * @var Penalis_Emailer_Email_Queue_Repository
      */
     private $queue;
 
     /**
      * Email template
      *
-     * @var Penalis_Email_Template
+     * @var Penalis_Emailer_Email_Template
      */
     private $template;
 
     /**
      * Email logger
      *
-     * @var Penalis_Email_Logger
+     * @var Penalis_Emailer_Email_Logger
      */
     private $logger;
 
     /**
      * Constructor
      *
-     * @param Penalis_Email_Queue_Repository $queue    Queue repository
-     * @param Penalis_Email_Template         $template Email template
-     * @param Penalis_Email_Logger           $logger   Email logger
+     * @param Penalis_Emailer_Email_Queue_Repository $queue    Queue repository
+     * @param Penalis_Emailer_Email_Template         $template Email template
+     * @param Penalis_Emailer_Email_Logger           $logger   Email logger
      */
     public function __construct(
-        Penalis_Email_Queue_Repository $queue,
-        Penalis_Email_Template $template,
-        Penalis_Email_Logger $logger
+        Penalis_Emailer_Email_Queue_Repository $queue,
+        Penalis_Emailer_Email_Template $template,
+        Penalis_Emailer_Email_Logger $logger
     ) {
         $this->queue    = $queue;
         $this->template = $template;
@@ -77,8 +77,8 @@ class Penalis_Email_Queue_Processor {
      * }
      */
     public function process_batch(): array {
-        $batch_size     = Penalis_Config::get_queue_batch_size();
-        $throttle_delay = Penalis_Config::get_queue_throttle_delay();
+        $batch_size     = Penalis_Emailer_Config::get_queue_batch_size();
+        $throttle_delay = Penalis_Emailer_Config::get_queue_throttle_delay();
         $items          = $this->queue->get_pending_batch($batch_size);
 
         $stats = ['processed' => 0, 'sent' => 0, 'failed' => 0];
@@ -145,8 +145,8 @@ class Penalis_Email_Queue_Processor {
      * @return void
      */
     public function schedule_next_run(): void {
-        if (!wp_next_scheduled(Penalis_Config::CRON_HOOK)) {
-            wp_schedule_single_event(time() + 5, Penalis_Config::CRON_HOOK);
+        if (!wp_next_scheduled(Penalis_Emailer_Config::CRON_HOOK)) {
+            wp_schedule_single_event(time() + 5, Penalis_Emailer_Config::CRON_HOOK);
         }
     }
 
@@ -180,7 +180,7 @@ class Penalis_Email_Queue_Processor {
 
         // Build headers
         $site_domain = parse_url(home_url(), PHP_URL_HOST);
-        $from_name   = !empty($item['from_name']) ? $item['from_name'] : Penalis_Config::DEFAULT_FROM_NAME;
+        $from_name   = !empty($item['from_name']) ? $item['from_name'] : Penalis_Emailer_Config::get_default_from_name();
         $headers     = [
             'Content-Type: text/html; charset=UTF-8',
             'From: ' . $from_name . ' <no-reply@' . $site_domain . '>',
@@ -235,7 +235,7 @@ class Penalis_Email_Queue_Processor {
         // Collect recipient IDs from the queue for this job
         // We query the queue table directly since items are still there (just status=sent)
         global $wpdb;
-        $queue_table = Penalis_Database::get_queue_table();
+        $queue_table = Penalis_Emailer_Database::get_queue_table();
         $recipients  = $wpdb->get_col(
             $wpdb->prepare(
                 "SELECT user_id FROM {$queue_table} WHERE job_id = %s AND status = 'sent'",
@@ -269,7 +269,7 @@ class Penalis_Email_Queue_Processor {
      */
     private function find_log_by_job_id(string $job_id): ?array {
         global $wpdb;
-        $log_table = Penalis_Database::get_log_table();
+        $log_table = Penalis_Emailer_Database::get_log_table();
 
         $row = $wpdb->get_row(
             $wpdb->prepare(
@@ -292,9 +292,9 @@ class Penalis_Email_Queue_Processor {
             return;
         }
 
-        if (!wp_next_scheduled(Penalis_Config::CRON_HOOK)) {
-            $interval = Penalis_Config::get_queue_interval();
-            wp_schedule_single_event(time() + $interval, Penalis_Config::CRON_HOOK);
+        if (!wp_next_scheduled(Penalis_Emailer_Config::CRON_HOOK)) {
+            $interval = Penalis_Emailer_Config::get_queue_interval();
+            wp_schedule_single_event(time() + $interval, Penalis_Emailer_Config::CRON_HOOK);
         }
     }
 

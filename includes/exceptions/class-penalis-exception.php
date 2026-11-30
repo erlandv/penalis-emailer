@@ -15,11 +15,11 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Class Penalis_Exception
+ * Class Penalis_Emailer_Exception
  *
  * Base exception with context support for better debugging.
  */
-class Penalis_Exception extends Exception {
+class Penalis_Emailer_Exception extends Exception {
     
     /**
      * Exception context data

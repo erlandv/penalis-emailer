@@ -15,11 +15,11 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Class Penalis_Template_Exception
+ * Class Penalis_Emailer_Template_Exception
  *
  * Thrown when template processing fails.
  */
-class Penalis_Template_Exception extends Penalis_Exception {
+class Penalis_Emailer_Template_Exception extends Penalis_Emailer_Exception {
     
     /**
      * Constructor

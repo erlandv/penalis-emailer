@@ -14,25 +14,25 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Class Penalis_Email_Template
+ * Class Penalis_Emailer_Email_Template
  * 
  * Handles email template rendering with placeholder replacement and markdown support.
  */
-class Penalis_Email_Template implements Penalis_Email_Template_Interface {
+class Penalis_Emailer_Email_Template implements Penalis_Emailer_Email_Template_Interface {
     
     /**
      * Markdown parser instance
      * 
-     * @var Penalis_Markdown_Parser
+     * @var Penalis_Emailer_Markdown_Parser
      */
     private $markdown_parser;
     
     /**
      * Constructor
      * 
-     * @param Penalis_Markdown_Parser $markdown_parser Markdown parser instance
+     * @param Penalis_Emailer_Markdown_Parser $markdown_parser Markdown parser instance
      */
-    public function __construct(Penalis_Markdown_Parser $markdown_parser) {
+    public function __construct(Penalis_Emailer_Markdown_Parser $markdown_parser) {
         $this->markdown_parser = $markdown_parser;
     }
     
@@ -60,45 +60,6 @@ class Penalis_Email_Template implements Penalis_Email_Template_Interface {
     }
     
     /**
-     * Render auto-email with editable template
-     * Used for automatic post publish emails
-     * 
-     * @param array $placeholders Associative array with post data (post_title, post_url, author_name)
-     * @return string Complete HTML email
-     */
-    public function render_auto_email(array $placeholders): string {
-        // Get custom template body or use default
-        $template_body = get_option('penalis_auto_email_body', '');
-        
-        if (empty($template_body)) {
-            $template_body = $this->get_default_auto_email_body();
-        }
-        
-        // Prepare user data for placeholder replacement
-        $user_data = [
-            'display_name' => $placeholders['AUTHOR_NAME'] ?? '',
-            'author_name' => $placeholders['AUTHOR_NAME'] ?? '',
-            'post_title' => $placeholders['POST_TITLE'] ?? '',
-            'post_url' => $placeholders['POST_URL'] ?? ''
-        ];
-        
-        // Replace placeholders
-        $body_content = $this->replace_user_placeholders($template_body, $user_data);
-        
-        // Convert markdown to HTML using parser
-        $body_html = $this->markdown_parser->parse($body_content);
-        
-        // Wrap in body container
-        $body_section = $this->get_body_wrapper_html($body_html);
-        
-        // Preheader for automatic emails
-        $preheader = 'Tulisanmu sudah terbit di Penalis. Yuk cek sekarang!';
-        
-        // Combine header + body + footer
-        return $this->get_header_html($preheader) . $body_section . $this->get_footer_html();
-    }
-    
-    /**
      * Generate HTML email from manual content (interface implementation)
      *
      * @param string $subject   Email subject
@@ -112,35 +73,6 @@ class Penalis_Email_Template implements Penalis_Email_Template_Interface {
     }
     
     /**
-     * Generate HTML email from auto template (interface implementation)
-     *
-     * @param int $post_id Post ID
-     * @return string Complete HTML email
-     */
-    public function generate_auto_email(int $post_id): string {
-        // Get post data
-        $post = get_post($post_id);
-        if (!$post) {
-            return '';
-        }
-        
-        $author = get_userdata($post->post_author);
-        if (!$author) {
-            return '';
-        }
-        
-        // Prepare placeholders
-        $placeholders = [
-            'AUTHOR_NAME' => $author->display_name,
-            'POST_TITLE' => $post->post_title,
-            'POST_URL' => get_permalink($post_id)
-        ];
-        
-        // Use render_auto_email for implementation
-        return $this->render_auto_email($placeholders);
-    }
-    
-    /**
      * Get email wrapper HTML (interface implementation)
      *
      * @param string $content        Email content
@@ -149,30 +81,6 @@ class Penalis_Email_Template implements Penalis_Email_Template_Interface {
      */
     public function get_email_wrapper(string $content, string $preheader_text = ''): string {
         return $this->get_header_html($preheader_text) . $this->get_body_wrapper_html($content) . $this->get_footer_html();
-    }
-    
-    /**
-     * Get default auto-email body template (plain text/markdown)
-     * 
-     * @return string Default template body
-     */
-    public function get_default_auto_email_body(): string {
-        return "Halo {AUTHOR_NAME},
-
-Selamat! Karya tulismu yang berjudul **{POST_TITLE}** sudah terbit di Penalis.
-Yuk langsung baca dan bagikan tulisanmu:
-
-{BUTTON_CTA}
-
-Kami percaya setiap tulisan punya kekuatan untuk membawa dampak.
-Mari terus berbagi dan menjadi bermanfaat bersama para kontributor Penalis.
-
-Kami selalu menunggu tulisan terbarumu yang dapat dikirim melalui [Submit Karya Tulis](https://penalis.com/submit-karya-tulis/).
-
-Untuk mendapatkan info terbaru, bergabunglah bersama kami di [WhatsApp Group](https://penalis.com/whatsapp-group/).
-
-Salam Literasi,
-**Penalis**";
     }
     
     /**
@@ -202,7 +110,7 @@ Salam Literasi,
 <table role="presentation" border="0" width="100%" cellspacing="0" cellpadding="0">
 <tr>
 <td style="background-color:#f0f0f0; padding:16px;">
-<img src="<?php echo esc_url(Penalis_Config::get_logo_url()); ?>" alt="Logo Penalis" width="130" style="display:block; border:0; height:auto;">
+<img src="<?php echo esc_url(Penalis_Emailer_Config::get_logo_url()); ?>" alt="Logo Penalis" width="130" style="display:block; border:0; height:auto;">
 </td>
 </tr>
 </table>

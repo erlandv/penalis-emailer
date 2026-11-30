@@ -33,6 +33,7 @@ jobs:
       #    Only production files are included — development/repo files excluded.
       # -----------------------------------------------------------------------
       - name: Build ZIP
+        id: build
         run: |
           PLUGIN_SLUG="penalis-emailer"
           VERSION="${{ steps.version.outputs.VERSION }}"
@@ -58,7 +59,7 @@ jobs:
           # Move ZIP back to workspace so the upload step can find it
           mv "$ZIP_NAME" "$GITHUB_WORKSPACE/"
 
-          echo "ZIP_NAME=$ZIP_NAME" >> "$GITHUB_ENV"
+          echo "zip_name=$ZIP_NAME" >> "$GITHUB_OUTPUT"
 
       # -----------------------------------------------------------------------
       # 4. Create a GitHub Release and attach the ZIP as a release asset
@@ -73,7 +74,7 @@ jobs:
 
             Download the ZIP below and upload it via **WordPress Admin → Plugins → Add New → Upload Plugin**.
 
-            See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md) for full release notes.
-          files: ${{ env.ZIP_NAME }}
+            See [readme.txt](https://github.com/${{ github.repository }}/blob/main/readme.txt) for full release notes.
+          files: ${{ steps.build.outputs.zip_name }}
           draft: false
           prerelease: false

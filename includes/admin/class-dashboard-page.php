@@ -15,36 +15,36 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Class Penalis_Dashboard_Page
+ * Class Penalis_Emailer_Dashboard_Page
  *
  * Manages the dashboard interface with statistics and quick actions.
  */
-class Penalis_Dashboard_Page extends Penalis_Admin_Page {
+class Penalis_Emailer_Dashboard_Page extends Penalis_Emailer_Admin_Page {
     
     /**
      * Email logger instance
      *
-     * @var Penalis_Email_Logger
+     * @var Penalis_Emailer_Email_Logger
      */
     private $email_logger;
 
     /**
      * Queue repository instance
      *
-     * @var Penalis_Email_Queue_Repository
+     * @var Penalis_Emailer_Email_Queue_Repository
      */
     private $queue;
     
     /**
      * Constructor
      *
-     * @param Penalis_Email_Logger           $email_logger Email logger instance
-     * @param Penalis_Email_Queue_Repository $queue        Queue repository instance
+     * @param Penalis_Emailer_Email_Logger           $email_logger Email logger instance
+     * @param Penalis_Emailer_Email_Queue_Repository $queue        Queue repository instance
      */
-    public function __construct(Penalis_Email_Logger $email_logger, Penalis_Email_Queue_Repository $queue) {
+    public function __construct(Penalis_Emailer_Email_Logger $email_logger, Penalis_Emailer_Email_Queue_Repository $queue) {
         $this->email_logger = $email_logger;
         $this->queue        = $queue;
-        $this->page_slug    = Penalis_Config::PAGE_SLUG;
+        $this->page_slug    = Penalis_Emailer_Config::PAGE_SLUG;
     }
     
     /**
@@ -61,8 +61,8 @@ class Penalis_Dashboard_Page extends Penalis_Admin_Page {
         // Get statistics
         $stats = $this->get_statistics();
         
-        // Get recent activity
-        $recent_emails = $this->email_logger->get_all_email_log(5, 'all');
+        // Get recent activity (manual emails)
+        $recent_emails = $this->email_logger->get_all_email_log(5, 'manual');
         
         // Get recent drafts
         $recent_drafts = $this->email_logger->get_drafts(5);
@@ -79,7 +79,7 @@ class Penalis_Dashboard_Page extends Penalis_Admin_Page {
         <div class="wrap penalis-dashboard">
             <h1><?php echo esc_html__('Penalis Emailer', 'penalis-emailer'); ?></h1>
             <p class="description">
-                <?php echo esc_html__('Manage email notifications for your contributors', 'penalis-emailer'); ?>
+                <?php echo esc_html__('Compose and manage manual email announcements for Penalis writers', 'penalis-emailer'); ?>
             </p>
             
             <!-- Statistics Cards -->
@@ -118,25 +118,18 @@ class Penalis_Dashboard_Page extends Penalis_Admin_Page {
      * @return array Statistics data
      */
     private function get_statistics(): array {
-        $all_logs = $this->email_logger->get_all_email_log(0, 'all');
-        
-        $total = count($all_logs);
-        $manual = 0;
-        $automatic = 0;
-        
-        foreach ($all_logs as $log) {
-            $type = isset($log['type']) ? $log['type'] : 'manual';
-            if ($type === 'manual') {
-                $manual++;
-            } else {
-                $automatic++;
-            }
+        $manual_logs = $this->email_logger->get_all_email_log(0, 'manual');
+        $drafts      = $this->email_logger->get_drafts(0);
+
+        $total_recipients = 0;
+        foreach ($manual_logs as $log) {
+            $total_recipients += isset($log['recipient_count']) ? (int) $log['recipient_count'] : 1;
         }
-        
+
         return [
-            'total' => $total,
-            'manual' => $manual,
-            'automatic' => $automatic
+            'manual'           => count($manual_logs),
+            'total_recipients' => $total_recipients,
+            'drafts'           => count($drafts),
         ];
     }
     
@@ -149,36 +142,36 @@ class Penalis_Dashboard_Page extends Penalis_Admin_Page {
     private function render_statistics_cards(array $stats): void {
         ?>
         <div class="penalis-stats-cards">
-            <!-- Total Emails Card -->
+            <!-- Manual Emails Sent Card -->
             <div class="penalis-stat-card penalis-stat-card-primary">
                 <div class="penalis-stat-icon">
                     <span class="dashicons dashicons-email-alt"></span>
                 </div>
                 <div class="penalis-stat-content">
-                    <div class="penalis-stat-label"><?php echo esc_html__('Total Emails Sent', 'penalis-emailer'); ?></div>
-                    <div class="penalis-stat-value"><?php echo esc_html(number_format_i18n($stats['total'])); ?></div>
+                    <div class="penalis-stat-label"><?php echo esc_html__('Manual Emails Sent', 'penalis-emailer'); ?></div>
+                    <div class="penalis-stat-value"><?php echo esc_html(number_format_i18n($stats['manual'])); ?></div>
                 </div>
             </div>
             
-            <!-- Manual Emails Card -->
+            <!-- Total Recipients Reached Card -->
+            <div class="penalis-stat-card penalis-stat-card-success">
+                <div class="penalis-stat-icon">
+                    <span class="dashicons dashicons-groups"></span>
+                </div>
+                <div class="penalis-stat-content">
+                    <div class="penalis-stat-label"><?php echo esc_html__('Recipients Reached', 'penalis-emailer'); ?></div>
+                    <div class="penalis-stat-value"><?php echo esc_html(number_format_i18n($stats['total_recipients'])); ?></div>
+                </div>
+            </div>
+            
+            <!-- Saved Drafts Card -->
             <div class="penalis-stat-card penalis-stat-card-info">
                 <div class="penalis-stat-icon">
                     <span class="dashicons dashicons-edit"></span>
                 </div>
                 <div class="penalis-stat-content">
-                    <div class="penalis-stat-label"><?php echo esc_html__('Manual Emails', 'penalis-emailer'); ?></div>
-                    <div class="penalis-stat-value"><?php echo esc_html(number_format_i18n($stats['manual'])); ?></div>
-                </div>
-            </div>
-            
-            <!-- Automatic Emails Card -->
-            <div class="penalis-stat-card penalis-stat-card-success">
-                <div class="penalis-stat-icon">
-                    <span class="dashicons dashicons-admin-plugins"></span>
-                </div>
-                <div class="penalis-stat-content">
-                    <div class="penalis-stat-label"><?php echo esc_html__('Automatic Emails', 'penalis-emailer'); ?></div>
-                    <div class="penalis-stat-value"><?php echo esc_html(number_format_i18n($stats['automatic'])); ?></div>
+                    <div class="penalis-stat-label"><?php echo esc_html__('Saved Drafts', 'penalis-emailer'); ?></div>
+                    <div class="penalis-stat-value"><?php echo esc_html(number_format_i18n($stats['drafts'])); ?></div>
                 </div>
             </div>
         </div>
@@ -213,7 +206,7 @@ class Penalis_Dashboard_Page extends Penalis_Admin_Page {
                     <?php echo esc_html__('View History', 'penalis-emailer'); ?>
                 </a>
                 
-                <a href="<?php echo esc_url(admin_url('admin.php?page=' . Penalis_Config::SETTINGS_PAGE_SLUG)); ?>" 
+                <a href="<?php echo esc_url(admin_url('admin.php?page=' . Penalis_Emailer_Config::SETTINGS_PAGE_SLUG)); ?>" 
                    class="penalis-action-btn penalis-action-btn-secondary">
                     <span class="dashicons dashicons-admin-settings"></span>
                     <?php echo esc_html__('Settings', 'penalis-emailer'); ?>
@@ -561,7 +554,7 @@ class Penalis_Dashboard_Page extends Penalis_Admin_Page {
      */
     private function get_recent_completed_jobs(int $limit = 5): array {
         global $wpdb;
-        $table = Penalis_Database::get_queue_table();
+        $table = Penalis_Emailer_Database::get_queue_table();
 
         $rows = $wpdb->get_results(
             $wpdb->prepare(

@@ -40,7 +40,7 @@ if (!isset($cc_emails) || !is_array($cc_emails)) {
                    id="from_name" 
                    class="regular-text" 
                    required
-                   value="<?php echo esc_attr($from_name ?? Penalis_Config::DEFAULT_FROM_NAME); ?>"
+                   value="<?php echo esc_attr($from_name ?? Penalis_Emailer_Config::get_default_from_name()); ?>"
                    placeholder="<?php echo esc_attr__('e.g., Penalis - Event', 'penalis-emailer'); ?>">
         </div>
         

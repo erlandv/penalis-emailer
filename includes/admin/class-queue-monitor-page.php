@@ -15,25 +15,25 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Class Penalis_Queue_Monitor_Page
+ * Class Penalis_Emailer_Queue_Monitor_Page
  *
  * Renders the Queue Monitor admin page.
  */
-class Penalis_Queue_Monitor_Page extends Penalis_Admin_Page {
+class Penalis_Emailer_Queue_Monitor_Page extends Penalis_Emailer_Admin_Page {
 
     /**
      * Queue repository
      *
-     * @var Penalis_Email_Queue_Repository
+     * @var Penalis_Emailer_Email_Queue_Repository
      */
     private $queue;
 
     /**
      * Constructor
      *
-     * @param Penalis_Email_Queue_Repository $queue Queue repository
+     * @param Penalis_Emailer_Email_Queue_Repository $queue Queue repository
      */
-    public function __construct(Penalis_Email_Queue_Repository $queue) {
+    public function __construct(Penalis_Emailer_Email_Queue_Repository $queue) {
         $this->queue     = $queue;
         $this->page_slug = 'penalis-email-queue';
     }
@@ -109,7 +109,7 @@ class Penalis_Queue_Monitor_Page extends Penalis_Admin_Page {
      */
     private function render_cron_health_notice(): void {
         $cron_disabled = defined('DISABLE_WP_CRON') && DISABLE_WP_CRON;
-        $next_run      = wp_next_scheduled(Penalis_Config::CRON_HOOK);
+        $next_run      = wp_next_scheduled(Penalis_Emailer_Config::CRON_HOOK);
 
         if ($cron_disabled): ?>
             <div class="notice notice-warning inline" style="margin:12px 0;">
@@ -296,11 +296,11 @@ class Penalis_Queue_Monitor_Page extends Penalis_Admin_Page {
      * @return void
      */
     private function render_settings_form(): void {
-        $batch_size     = Penalis_Config::get_queue_batch_size();
-        $interval       = Penalis_Config::get_queue_interval();
-        $max_attempts   = Penalis_Config::get_queue_max_attempts();
+        $batch_size     = Penalis_Emailer_Config::get_queue_batch_size();
+        $interval       = Penalis_Emailer_Config::get_queue_interval();
+        $max_attempts   = Penalis_Emailer_Config::get_queue_max_attempts();
         // Convert microseconds → milliseconds for display
-        $throttle_ms    = (int) round(Penalis_Config::get_queue_throttle_delay() / 1000);
+        $throttle_ms    = (int) round(Penalis_Emailer_Config::get_queue_throttle_delay() / 1000);
         ?>
         <div class="penalis-form-card">
             <h3>
@@ -390,7 +390,7 @@ class Penalis_Queue_Monitor_Page extends Penalis_Admin_Page {
             </h4>
             <?php
             // Calculate estimated emails per minute based on current settings
-            $delay_per_email_s  = Penalis_Config::get_queue_throttle_delay() / 1_000_000;
+            $delay_per_email_s  = Penalis_Emailer_Config::get_queue_throttle_delay() / 1_000_000;
             $batch_time_s       = $batch_size * $delay_per_email_s;
             $cycle_time_s       = $batch_time_s + $interval;
             $emails_per_minute  = $cycle_time_s > 0 ? round(($batch_size / $cycle_time_s) * 60, 1) : 0;
@@ -436,7 +436,7 @@ class Penalis_Queue_Monitor_Page extends Penalis_Admin_Page {
      */
     private function render_queue_stats(): void {
         global $wpdb;
-        $table = Penalis_Database::get_queue_table();
+        $table = Penalis_Emailer_Database::get_queue_table();
 
         $rows = $wpdb->get_results(
             "SELECT status, COUNT(*) as cnt FROM {$table} GROUP BY status",
@@ -552,17 +552,17 @@ class Penalis_Queue_Monitor_Page extends Penalis_Admin_Page {
             wp_die(__('Insufficient permissions.', 'penalis-emailer'));
         }
 
-        $batch_size     = max(1,  min(200,  (int) ($_POST['queue_batch_size']    ?? Penalis_Config::DEFAULT_QUEUE_BATCH_SIZE)));
-        $interval       = max(30, min(3600, (int) ($_POST['queue_interval']      ?? Penalis_Config::DEFAULT_QUEUE_INTERVAL)));
-        $max_attempts   = max(1,  min(10,   (int) ($_POST['queue_max_attempts']  ?? Penalis_Config::DEFAULT_QUEUE_MAX_ATTEMPTS)));
+        $batch_size     = max(1,  min(200,  (int) ($_POST['queue_batch_size']    ?? Penalis_Emailer_Config::DEFAULT_QUEUE_BATCH_SIZE)));
+        $interval       = max(30, min(3600, (int) ($_POST['queue_interval']      ?? Penalis_Emailer_Config::DEFAULT_QUEUE_INTERVAL)));
+        $max_attempts   = max(1,  min(10,   (int) ($_POST['queue_max_attempts']  ?? Penalis_Emailer_Config::DEFAULT_QUEUE_MAX_ATTEMPTS)));
         // Input is in milliseconds — convert to microseconds for storage
-        $throttle_ms    = max(0,  min(5000, (int) ($_POST['queue_throttle_delay'] ?? round(Penalis_Config::DEFAULT_QUEUE_THROTTLE_DELAY / 1000))));
+        $throttle_ms    = max(0,  min(5000, (int) ($_POST['queue_throttle_delay'] ?? round(Penalis_Emailer_Config::DEFAULT_QUEUE_THROTTLE_DELAY / 1000))));
         $throttle_us    = $throttle_ms * 1000;
 
-        update_option(Penalis_Config::OPTION_KEY_QUEUE_BATCH_SIZE,   $batch_size);
-        update_option(Penalis_Config::OPTION_KEY_QUEUE_INTERVAL,     $interval);
-        update_option(Penalis_Config::OPTION_KEY_QUEUE_MAX_ATTEMPTS, $max_attempts);
-        update_option(Penalis_Config::OPTION_KEY_QUEUE_THROTTLE,     $throttle_us);
+        update_option(Penalis_Emailer_Config::OPTION_KEY_QUEUE_BATCH_SIZE,   $batch_size);
+        update_option(Penalis_Emailer_Config::OPTION_KEY_QUEUE_INTERVAL,     $interval);
+        update_option(Penalis_Emailer_Config::OPTION_KEY_QUEUE_MAX_ATTEMPTS, $max_attempts);
+        update_option(Penalis_Emailer_Config::OPTION_KEY_QUEUE_THROTTLE,     $throttle_us);
 
         $this->redirect_with_notice(
             $this->page_slug,
@@ -586,7 +586,7 @@ class Penalis_Queue_Monitor_Page extends Penalis_Admin_Page {
      */
     private function get_recent_completed_jobs(int $limit = 10): array {
         global $wpdb;
-        $table = Penalis_Database::get_queue_table();
+        $table = Penalis_Emailer_Database::get_queue_table();
 
         // Get job_ids that have NO pending/processing/failed items
         // and have at least one sent item, ordered by most recent sent_at

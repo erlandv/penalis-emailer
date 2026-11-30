@@ -15,53 +15,53 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Class Penalis_Ajax_Handler
+ * Class Penalis_Emailer_Ajax_Handler
  *
  * Manages AJAX endpoints for admin functionality.
  */
-class Penalis_Ajax_Handler {
+class Penalis_Emailer_Ajax_Handler {
     
     /**
      * Email template instance
      *
-     * @var Penalis_Email_Template
+     * @var Penalis_Emailer_Email_Template
      */
     private $email_template;
     
     /**
      * Email logger instance
      *
-     * @var Penalis_Email_Logger
+     * @var Penalis_Emailer_Email_Logger
      */
     private $email_logger;
 
     /**
      * Queue repository instance
      *
-     * @var Penalis_Email_Queue_Repository
+     * @var Penalis_Emailer_Email_Queue_Repository
      */
     private $queue;
 
     /**
      * Compose page instance (used for recipient queries)
      *
-     * @var Penalis_Compose_Page
+     * @var Penalis_Emailer_Compose_Page
      */
     private $compose_page;
     
     /**
      * Constructor
      *
-     * @param Penalis_Email_Template         $email_template Email template instance
-     * @param Penalis_Email_Logger           $email_logger   Email logger instance
-     * @param Penalis_Email_Queue_Repository $queue          Queue repository instance
-     * @param Penalis_Compose_Page           $compose_page   Compose page instance
+     * @param Penalis_Emailer_Email_Template         $email_template Email template instance
+     * @param Penalis_Emailer_Email_Logger           $email_logger   Email logger instance
+     * @param Penalis_Emailer_Email_Queue_Repository $queue          Queue repository instance
+     * @param Penalis_Emailer_Compose_Page           $compose_page   Compose page instance
      */
     public function __construct(
-        Penalis_Email_Template $email_template,
-        Penalis_Email_Logger $email_logger,
-        Penalis_Email_Queue_Repository $queue,
-        Penalis_Compose_Page $compose_page
+        Penalis_Emailer_Email_Template $email_template,
+        Penalis_Emailer_Email_Logger $email_logger,
+        Penalis_Emailer_Email_Queue_Repository $queue,
+        Penalis_Emailer_Compose_Page $compose_page
     ) {
         $this->email_template = $email_template;
         $this->email_logger   = $email_logger;
@@ -76,8 +76,6 @@ class Penalis_Ajax_Handler {
      */
     public function register_hooks(): void {
         add_action('wp_ajax_penalis_preview_email', [$this, 'preview_email']);
-        add_action('wp_ajax_penalis_preview_auto_email', [$this, 'preview_auto_email']);
-        add_action('wp_ajax_penalis_send_test_email', [$this, 'send_test_email']);
         
         // User selection
         add_action('wp_ajax_penalis_get_all_user_ids', [$this, 'get_all_user_ids']);
@@ -135,92 +133,6 @@ class Penalis_Ajax_Handler {
     }
     
     /**
-     * AJAX handler for auto-email preview
-     *
-     * @return void
-     */
-    public function preview_auto_email(): void {
-        // Check nonce
-        check_ajax_referer('penalis_preview_auto_email', 'nonce');
-        
-        // Check capability
-        if (!current_user_can('manage_options')) {
-            wp_send_json_error(['message' => __('Insufficient permissions', 'penalis-emailer')]);
-        }
-        
-        $body = isset($_POST['body']) ? wp_kses_post(wp_unslash($_POST['body'])) : '';
-        
-        if (empty($body)) {
-            wp_send_json_error(['message' => __('Body is required', 'penalis-emailer')]);
-        }
-        
-        // Generate preview with sample data
-        $sample_data = [
-            'display_name' => 'John Doe',
-            'author_name' => 'John Doe',
-            'post_title' => 'Sample Post Title',
-            'post_url' => home_url('/sample-post')
-        ];
-        
-        $preview_html = $this->email_template->render_flexible_email($body, $sample_data);
-        
-        wp_send_json_success(['html' => $preview_html]);
-    }
-    
-    /**
-     * AJAX handler for sending test email
-     *
-     * @return void
-     */
-    public function send_test_email(): void {
-        // Check nonce
-        check_ajax_referer('penalis_send_test_email', 'nonce');
-        
-        // Check capability
-        if (!current_user_can('manage_options')) {
-            wp_send_json_error(['message' => __('Insufficient permissions', 'penalis-emailer')]);
-        }
-        
-        $body = isset($_POST['body']) ? wp_kses_post(wp_unslash($_POST['body'])) : '';
-        
-        if (empty($body)) {
-            wp_send_json_error(['message' => __('Body is required', 'penalis-emailer')]);
-        }
-        
-        // Get current admin user
-        $current_user = wp_get_current_user();
-        $admin_email = $current_user->user_email;
-        
-        // Prepare sample data for test email
-        $sample_data = [
-            'display_name' => $current_user->display_name,
-            'author_name' => $current_user->display_name,
-            'post_title' => 'Sample Post Title - Test Email',
-            'post_url' => home_url('/sample-post')
-        ];
-        
-        // Generate email HTML
-        $email_html = $this->email_template->render_flexible_email($body, $sample_data);
-        
-        // Send test email
-        $site_domain = parse_url(home_url(), PHP_URL_HOST);
-        $headers = [
-            'Content-Type: text/html; charset=UTF-8',
-            'From: Penalis - Test <no-reply@' . $site_domain . '>'
-        ];
-        
-        $subject = __('Test Email - Auto-Email Template', 'penalis-emailer');
-        
-        $sent = wp_mail($admin_email, $subject, $email_html, $headers);
-        
-        if ($sent) {
-            wp_send_json_success(['message' => __('Test email sent successfully!', 'penalis-emailer')]);
-        } else {
-            wp_send_json_error(['message' => __('Failed to send test email. Please check your email configuration.', 'penalis-emailer')]);
-        }
-    }
-    
-    /**
      * AJAX handler for getting all eligible user IDs
      *
      * @return void
@@ -234,13 +146,12 @@ class Penalis_Ajax_Handler {
             wp_send_json_error(['message' => __('Insufficient permissions', 'penalis-emailer')]);
         }
         
-        // Get all eligible users
-        $args = [
-            'role__in' => Penalis_Config::get_eligible_roles(),
-            'fields' => 'ID',
+        // Get all eligible active users
+        $args = Penalis_Emailer_Config::get_eligible_user_query_args([
+            'fields'  => 'ID',
             'orderby' => 'display_name',
-            'order' => 'ASC'
-        ];
+            'order'   => 'ASC',
+        ]);
         
         $user_ids = get_users($args);
         
@@ -267,18 +178,18 @@ class Penalis_Ajax_Handler {
         // Get and validate role
         $role = isset($_POST['role']) ? sanitize_text_field($_POST['role']) : '';
         
-        $eligible_roles = Penalis_Config::get_eligible_roles();
-        if (empty($role) || !in_array($role, $eligible_roles)) {
+        $eligible_roles = Penalis_Emailer_Config::get_eligible_roles();
+        if (empty($role) || !in_array($role, $eligible_roles, true)) {
             wp_send_json_error(['message' => __('Invalid role', 'penalis-emailer')]);
         }
         
-        // Get users by role
-        $args = [
-            'role' => $role,
-            'fields' => 'ID',
-            'orderby' => 'display_name',
-            'order' => 'ASC'
-        ];
+        // Get active users by role
+        $args = Penalis_Emailer_Config::get_eligible_user_query_args([
+            'role__in' => [$role],
+            'fields'   => 'ID',
+            'orderby'  => 'display_name',
+            'order'    => 'ASC',
+        ]);
         
         $user_ids = get_users($args);
         
@@ -336,10 +247,10 @@ class Penalis_Ajax_Handler {
             wp_send_json_error(['message' => __('Insufficient permissions', 'penalis-emailer')]);
         }
         
-        $type = isset($_POST['type']) ? sanitize_text_field($_POST['type']) : 'all';
+        $type = isset($_POST['type']) ? sanitize_text_field($_POST['type']) : 'manual';
         
         // Validate type
-        if (!in_array($type, ['all', 'manual', 'automatic'])) {
+        if (!in_array($type, ['all', 'manual'], true)) {
             wp_send_json_error(['message' => __('Invalid type', 'penalis-emailer')]);
         }
         
@@ -347,20 +258,6 @@ class Penalis_Ajax_Handler {
         $repository = $this->email_logger->get_repository();
         
         $deleted_count = $repository->delete_by_type($type);
-
-        // When clearing automatic (or all) logs, also remove the post meta that
-        // tracks which posts have already received an automatic email.
-        // Without this, has_email_been_sent() would keep returning true for every
-        // post that was published before the clear, permanently blocking both email
-        // delivery and history recording for those posts.
-        if (in_array($type, ['automatic', 'all'], true)) {
-            global $wpdb;
-            $wpdb->delete(
-                $wpdb->postmeta,
-                ['meta_key' => Penalis_Config::META_KEY_EMAIL_SENT],
-                ['%s']
-            );
-        }
         
         wp_send_json_success([
             'message' => sprintf(__('%d log entries deleted successfully', 'penalis-emailer'), $deleted_count),
@@ -466,14 +363,14 @@ class Penalis_Ajax_Handler {
         }
         
         // Validate for sending (strict validation)
-        $validator = new Penalis_Email_Validator();
+        $validator = new Penalis_Emailer_Email_Validator();
         if (!$validator->validate_manual_email($draft)) {
             $error_message = $validator->get_first_error();
             wp_send_json_error(['message' => $error_message]);
         }
         
         // Get email sender
-        $email_sender = Penalis_Service_Container::get(Penalis_Email_Sender::class);
+        $email_sender = Penalis_Emailer_Service_Container::get(Penalis_Emailer_Email_Sender::class);
 
         // Resolve cc_emails from draft (array of emails, already decoded by repository)
         $draft_cc = $draft['cc_emails'] ?? [];
@@ -577,7 +474,7 @@ class Penalis_Ajax_Handler {
         // Resolve CC user IDs to email addresses
         $cc_emails_json = '';
         if (isset($_POST['cc_user_ids']) && is_array($_POST['cc_user_ids'])) {
-            $cc_eligible_roles = Penalis_Config::CC_ELIGIBLE_ROLES;
+            $cc_eligible_roles = Penalis_Emailer_Config::CC_ELIGIBLE_ROLES;
             $cc_email_list     = [];
 
             foreach ($_POST['cc_user_ids'] as $cc_uid) {
@@ -665,7 +562,7 @@ class Penalis_Ajax_Handler {
             wp_send_json_error(['message' => __('Insufficient permissions', 'penalis-emailer')]);
         }
 
-        $batch_size = Penalis_Config::RECIPIENTS_INITIAL_LOAD;
+        $batch_size = Penalis_Emailer_Config::RECIPIENTS_INITIAL_LOAD;
         $search     = isset($_POST['search']) ? sanitize_text_field($_POST['search']) : '';
         $offset     = isset($_POST['offset']) ? max(0, (int) $_POST['offset']) : 0;
 
@@ -683,7 +580,7 @@ class Penalis_Ajax_Handler {
         // Build HTML for each user item — same markup as recipients-card.php
         $items_html = '';
         foreach ($users as $user) {
-            $user_roles = implode(', ', array_map('ucfirst', $user->roles));
+            $user_roles = implode(', ', array_map([Penalis_Emailer_Config::class, 'format_role_label'], $user->roles));
             $items_html .= sprintf(
                 '<label class="penalis-user-item" data-name="%s" data-email="%s" data-role="%s">'
                 . '<input type="checkbox" name="user_ids[]" value="%d" class="user-checkbox">'
@@ -716,11 +613,10 @@ class Penalis_Ajax_Handler {
      * @return int
      */
     private function get_total_eligible_users(): int {
-        $query = new WP_User_Query([
-            'role__in'    => Penalis_Config::get_eligible_roles(),
+        $query = new WP_User_Query(Penalis_Emailer_Config::get_eligible_user_query_args([
             'count_total' => true,
             'number'      => 0,
-        ]);
+        ]));
         return (int) $query->get_total();
     }
 
@@ -773,7 +669,7 @@ class Penalis_Ajax_Handler {
 
         // Only delete items that have NOT been sent yet
         global $wpdb;
-        $table   = Penalis_Database::get_queue_table();
+        $table   = Penalis_Emailer_Database::get_queue_table();
         $deleted = $wpdb->query(
             $wpdb->prepare(
                 "DELETE FROM {$table}
@@ -808,7 +704,7 @@ class Penalis_Ajax_Handler {
         }
 
         $users = get_users([
-            'role__in' => Penalis_Config::CC_ELIGIBLE_ROLES,
+            'role__in' => Penalis_Emailer_Config::CC_ELIGIBLE_ROLES,
             'orderby'  => 'display_name',
             'order'    => 'ASC',
             'fields'   => ['ID', 'display_name', 'user_email'],

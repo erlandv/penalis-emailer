@@ -15,11 +15,11 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Interface Penalis_Email_Logger_Interface
+ * Interface Penalis_Emailer_Email_Logger_Interface
  *
  * Defines the contract for email logging services.
  */
-interface Penalis_Email_Logger_Interface {
+interface Penalis_Emailer_Email_Logger_Interface {
     
     /**
      * Log email send activity

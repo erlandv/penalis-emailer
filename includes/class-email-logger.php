@@ -15,113 +15,37 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Class Penalis_Email_Logger
+ * Class Penalis_Emailer_Email_Logger
  *
  * Tracks email delivery using repository pattern for data access.
  */
-class Penalis_Email_Logger implements Penalis_Email_Logger_Interface {
+class Penalis_Emailer_Email_Logger implements Penalis_Emailer_Email_Logger_Interface {
     
     /**
      * Manual email log repository
      *
-     * @var Penalis_Email_Log_Repository_Interface
+     * @var Penalis_Emailer_Email_Log_Repository_Interface
      */
     private $manual_log_repository;
     
     /**
-     * Post meta repository for automatic emails
-     *
-     * @var Penalis_Post_Meta_Repository_Interface
-     */
-    private $post_meta_repository;
-    
-    /**
      * Constructor
      *
-     * @param Penalis_Email_Log_Repository_Interface $manual_log_repository Manual email repository
-     * @param Penalis_Post_Meta_Repository_Interface $post_meta_repository  Post meta repository
+     * @param Penalis_Emailer_Email_Log_Repository_Interface $manual_log_repository Manual email repository
      */
     public function __construct(
-        Penalis_Email_Log_Repository_Interface $manual_log_repository,
-        Penalis_Post_Meta_Repository_Interface $post_meta_repository
+        Penalis_Emailer_Email_Log_Repository_Interface $manual_log_repository
     ) {
         $this->manual_log_repository = $manual_log_repository;
-        $this->post_meta_repository = $post_meta_repository;
     }
     
     /**
      * Get the manual log repository instance
      *
-     * @return Penalis_Email_Log_Repository_Interface
+     * @return Penalis_Emailer_Email_Log_Repository_Interface
      */
-    public function get_repository(): Penalis_Email_Log_Repository_Interface {
+    public function get_repository(): Penalis_Emailer_Email_Log_Repository_Interface {
         return $this->manual_log_repository;
-    }
-    
-    /**
-     * Log automatic email send for a post
-     *
-     * Stores detailed log entry in repository and timestamp in post meta.
-     *
-     * @param int $post_id The post ID
-     * @return void
-     */
-    public function log_automatic_email(int $post_id): void {
-        // Get post and author data
-        $post = get_post($post_id);
-        if (!$post) {
-            return;
-        }
-        
-        $author = get_userdata($post->post_author);
-        if (!$author) {
-            return;
-        }
-        
-        // Generate unique log ID
-        $log_id = 'auto_' . $post_id . '_' . time();
-        
-        // Get post title and URL
-        $post_title = wp_specialchars_decode($post->post_title, ENT_QUOTES);
-        $post_title = stripslashes($post_title);
-        $post_url = get_permalink($post_id);
-        
-        // Create log entry with detailed information
-        $log_entry = [
-            'id' => $log_id,
-            'type' => 'automatic',
-            'subject' => Penalis_Config::get_auto_email_subject(),
-            'post_id' => $post_id,
-            'post_title' => $post_title,
-            'post_url' => $post_url,
-            'recipient_count' => 1,
-            'recipients' => [$author->ID],
-            'recipient_email' => $author->user_email,
-            'recipient_name' => $author->display_name,
-            'sent_at' => time(),
-            'sent_by' => 0, // System-generated, no user
-            'status' => 'sent'
-        ];
-        
-        // Save to unified log repository
-        $this->manual_log_repository->save($log_entry);
-        
-        // Also save timestamp in post meta for backward compatibility and quick lookup
-        $this->post_meta_repository->save($post_id, time());
-        
-        // Prune old entries so storage stays bounded.
-        // This is what makes the UI claim "automatically archived" truthful.
-        $this->cleanup_old_logs(Penalis_Config::LOG_CLEANUP_KEEP_COUNT);
-    }
-    
-    /**
-     * Check if automatic email has been sent for a post
-     *
-     * @param int $post_id The post ID
-     * @return bool True if email was sent, false otherwise
-     */
-    public function has_automatic_email_been_sent(int $post_id): bool {
-        return $this->post_meta_repository->exists($post_id);
     }
     
     /**
@@ -175,7 +99,7 @@ class Penalis_Email_Logger implements Penalis_Email_Logger_Interface {
         
         // Prune old entries so storage stays bounded.
         // This is what makes the UI claim "automatically archived" truthful.
-        $this->cleanup_old_logs(Penalis_Config::LOG_CLEANUP_KEEP_COUNT);
+        $this->cleanup_old_logs(Penalis_Emailer_Config::LOG_CLEANUP_KEEP_COUNT);
     }
     
     /**
@@ -197,31 +121,22 @@ class Penalis_Email_Logger implements Penalis_Email_Logger_Interface {
     }
     
     /**
-     * Get all email log entries (both manual and automatic)
+     * Get manual email log entries
      *
      * @param int    $limit Optional limit for number of entries
-     * @param string $type  Optional filter by type: 'all', 'manual', 'automatic'
+     * @param string $type  Kept for backward compatibility; defaults to 'manual'
      * @return array Array of log entries sorted by sent_at descending
      */
-    public function get_all_email_log(int $limit = 0, string $type = 'all'): array {
+    public function get_all_email_log(int $limit = 0, string $type = 'manual'): array {
         $all_logs = $this->manual_log_repository->get_all(0);
         
-        // Filter out drafts - only show sent emails
+        // Filter out drafts and legacy automatic entries - only show sent manual emails
         $all_logs = array_filter($all_logs, function($log) {
-            // Exclude entries with status='draft'
-            return !isset($log['status']) || $log['status'] !== 'draft';
+            if (isset($log['status']) && $log['status'] === 'draft') {
+                return false;
+            }
+            return !isset($log['type']) || $log['type'] === 'manual';
         });
-        
-        // Filter by type if specified
-        if ($type === 'manual') {
-            $all_logs = array_filter($all_logs, function($log) {
-                return !isset($log['type']) || $log['type'] === 'manual';
-            });
-        } elseif ($type === 'automatic') {
-            $all_logs = array_filter($all_logs, function($log) {
-                return isset($log['type']) && $log['type'] === 'automatic';
-            });
-        }
         
         // Re-index array after filtering
         $all_logs = array_values($all_logs);

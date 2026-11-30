@@ -15,11 +15,11 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Interface Penalis_Email_Template_Interface
+ * Interface Penalis_Emailer_Email_Template_Interface
  *
  * Defines the contract for email template services.
  */
-interface Penalis_Email_Template_Interface {
+interface Penalis_Emailer_Email_Template_Interface {
     
     /**
      * Generate HTML email from manual content
@@ -30,21 +30,6 @@ interface Penalis_Email_Template_Interface {
      * @return string Complete HTML email
      */
     public function generate_manual_email(string $subject, string $body, string $from_name): string;
-    
-    /**
-     * Generate HTML email from auto template
-     *
-     * @param int $post_id Post ID
-     * @return string Complete HTML email
-     */
-    public function generate_auto_email(int $post_id): string;
-    
-    /**
-     * Get default auto email body template
-     *
-     * @return string Default template body
-     */
-    public function get_default_auto_email_body(): string;
     
     /**
      * Get email wrapper HTML

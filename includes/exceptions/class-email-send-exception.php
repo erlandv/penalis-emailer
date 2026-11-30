@@ -15,11 +15,11 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Class Penalis_Email_Send_Exception
+ * Class Penalis_Emailer_Email_Send_Exception
  *
  * Thrown when email sending fails.
  */
-class Penalis_Email_Send_Exception extends Penalis_Exception {
+class Penalis_Emailer_Email_Send_Exception extends Penalis_Emailer_Exception {
     
     /**
      * Failed recipients

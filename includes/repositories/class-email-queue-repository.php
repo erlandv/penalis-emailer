@@ -15,11 +15,11 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Class Penalis_Email_Queue_Repository
+ * Class Penalis_Emailer_Email_Queue_Repository
  *
  * Provides CRUD operations for the email queue table.
  */
-class Penalis_Email_Queue_Repository {
+class Penalis_Emailer_Email_Queue_Repository {
 
     /**
      * Queue table name
@@ -32,7 +32,7 @@ class Penalis_Email_Queue_Repository {
      * Constructor
      */
     public function __construct() {
-        $this->table = Penalis_Database::get_queue_table();
+        $this->table = Penalis_Emailer_Database::get_queue_table();
     }
 
     // =========================================================================

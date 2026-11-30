@@ -15,44 +15,44 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Class Penalis_Compose_Page
+ * Class Penalis_Emailer_Compose_Page
  *
  * Manages the compose email interface.
  */
-class Penalis_Compose_Page extends Penalis_Admin_Page {
+class Penalis_Emailer_Compose_Page extends Penalis_Emailer_Admin_Page {
     
     /**
      * Email sender instance
      *
-     * @var Penalis_Email_Sender
+     * @var Penalis_Emailer_Email_Sender
      */
     private $email_sender;
     
     /**
      * Email validator instance
      *
-     * @var Penalis_Email_Validator
+     * @var Penalis_Emailer_Email_Validator
      */
     private $validator;
     
     /**
      * Email logger instance
      *
-     * @var Penalis_Email_Logger
+     * @var Penalis_Emailer_Email_Logger
      */
     private $logger;
     
     /**
      * Constructor
      *
-     * @param Penalis_Email_Sender    $email_sender Email sender instance
-     * @param Penalis_Email_Validator $validator    Email validator instance
-     * @param Penalis_Email_Logger    $logger       Email logger instance
+     * @param Penalis_Emailer_Email_Sender    $email_sender Email sender instance
+     * @param Penalis_Emailer_Email_Validator $validator    Email validator instance
+     * @param Penalis_Emailer_Email_Logger    $logger       Email logger instance
      */
     public function __construct(
-        Penalis_Email_Sender $email_sender, 
-        Penalis_Email_Validator $validator,
-        Penalis_Email_Logger $logger
+        Penalis_Emailer_Email_Sender $email_sender, 
+        Penalis_Emailer_Email_Validator $validator,
+        Penalis_Emailer_Email_Logger $logger
     ) {
         $this->email_sender = $email_sender;
         $this->validator = $validator;
@@ -80,7 +80,7 @@ class Penalis_Compose_Page extends Penalis_Admin_Page {
 
         // v2.0.0: Only load the first batch — remaining users are loaded
         // via AJAX infinite scroll in the recipients sidebar.
-        $batch_size  = Penalis_Config::RECIPIENTS_INITIAL_LOAD;
+        $batch_size  = Penalis_Emailer_Config::RECIPIENTS_INITIAL_LOAD;
         $users       = $this->get_eligible_users_batch(0, $batch_size);
         $total_users = $this->get_total_users();
         $has_more    = $total_users > $batch_size;
@@ -212,7 +212,7 @@ class Penalis_Compose_Page extends Penalis_Admin_Page {
         // Parse CC user IDs and resolve to email addresses
         $cc_emails_json = '';
         if (isset($post_data['cc_user_ids']) && is_array($post_data['cc_user_ids'])) {
-            $cc_eligible_roles = Penalis_Config::CC_ELIGIBLE_ROLES;
+            $cc_eligible_roles = Penalis_Emailer_Config::CC_ELIGIBLE_ROLES;
             $cc_email_list     = [];
 
             foreach ($post_data['cc_user_ids'] as $cc_uid) {
@@ -234,7 +234,7 @@ class Penalis_Compose_Page extends Penalis_Admin_Page {
         }
 
         return [
-            'from_name' => sanitize_text_field($post_data['from_name'] ?? Penalis_Config::DEFAULT_FROM_NAME),
+            'from_name' => sanitize_text_field($post_data['from_name'] ?? Penalis_Emailer_Config::get_default_from_name()),
             'subject'   => sanitize_text_field($post_data['subject']   ?? ''),
             'body'      => wp_kses_post(wp_unslash($post_data['body']    ?? '')),
             'user_ids'  => isset($post_data['user_ids']) && is_array($post_data['user_ids'])
@@ -330,11 +330,10 @@ class Penalis_Compose_Page extends Penalis_Admin_Page {
      * @return int
      */
     private function get_total_users(): int {
-        $query = new WP_User_Query([
-            'role__in'    => Penalis_Config::get_eligible_roles(),
+        $query = new WP_User_Query(Penalis_Emailer_Config::get_eligible_user_query_args([
             'count_total' => true,
             'number'      => 0,
-        ]);
+        ]));
         return (int) $query->get_total();
     }
     
@@ -356,7 +355,7 @@ class Penalis_Compose_Page extends Penalis_Admin_Page {
         ?array $draft_data = null
     ): void {
         // Extract draft data if available
-        $from_name           = $draft_data['from_name']  ?? Penalis_Config::DEFAULT_FROM_NAME;
+        $from_name           = $draft_data['from_name']  ?? Penalis_Emailer_Config::get_default_from_name();
         $subject             = $draft_data['subject']    ?? '';
         $body                = $draft_data['body']       ?? '';
         $selected_recipients = $draft_data['recipients'] ?? [];
@@ -468,7 +467,7 @@ class Penalis_Compose_Page extends Penalis_Admin_Page {
      */
     private function render_email_details_card(string $from_name = '', string $subject = '', array $cc_emails = []): void {
         if (empty($from_name)) {
-            $from_name = Penalis_Config::DEFAULT_FROM_NAME;
+            $from_name = Penalis_Emailer_Config::get_default_from_name();
         }
         
         // Pass variables to view
@@ -523,13 +522,12 @@ class Penalis_Compose_Page extends Penalis_Admin_Page {
      * @return array Array of WP_User objects
      */
     public function get_eligible_users_batch(int $offset, int $number): array {
-        return get_users([
-            'role__in' => Penalis_Config::get_eligible_roles(),
-            'number'   => $number,
-            'offset'   => $offset,
-            'orderby'  => 'display_name',
-            'order'    => 'ASC',
-        ]);
+        return get_users(Penalis_Emailer_Config::get_eligible_user_query_args([
+            'number'  => $number,
+            'offset'  => $offset,
+            'orderby' => 'display_name',
+            'order'   => 'ASC',
+        ]));
     }
 
     /**
@@ -542,14 +540,13 @@ class Penalis_Compose_Page extends Penalis_Admin_Page {
      * @return array Array of WP_User objects
      */
     public function search_eligible_users(string $query, int $number = 50): array {
-        return get_users([
-            'role__in' => Penalis_Config::get_eligible_roles(),
-            'search'   => '*' . $query . '*',
+        return get_users(Penalis_Emailer_Config::get_eligible_user_query_args([
+            'search'         => '*' . $query . '*',
             'search_columns' => ['display_name', 'user_email', 'user_login'],
-            'number'   => $number,
-            'orderby'  => 'display_name',
-            'order'    => 'ASC',
-        ]);
+            'number'         => $number,
+            'orderby'        => 'display_name',
+            'order'          => 'ASC',
+        ]));
     }
     
     /**

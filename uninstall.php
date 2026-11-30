@@ -50,7 +50,11 @@ foreach ($tables as $table) {
 
 // 2. Delete all plugin options
 $options = [
-    // Template settings
+    // Sender & branding settings (v3.0.0+)
+    'penalis_emailer_default_from_name',
+    'penalis_emailer_logo_url',
+
+    // Legacy template settings (pre-v3.0.0)
     'penalis_auto_email_body',
     'penalis_auto_email_body_modified_time',
     'penalis_auto_email_body_modified_by',

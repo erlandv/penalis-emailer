@@ -15,11 +15,11 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Class Penalis_Repository_Exception
+ * Class Penalis_Emailer_Repository_Exception
  *
  * Thrown when repository operations fail.
  */
-class Penalis_Repository_Exception extends Penalis_Exception {
+class Penalis_Emailer_Repository_Exception extends Penalis_Emailer_Exception {
     
     /**
      * Constructor

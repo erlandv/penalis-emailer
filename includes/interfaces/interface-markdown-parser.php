@@ -15,11 +15,11 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Interface Penalis_Markdown_Parser_Interface
+ * Interface Penalis_Emailer_Markdown_Parser_Interface
  *
  * Defines the contract for markdown parsing services.
  */
-interface Penalis_Markdown_Parser_Interface {
+interface Penalis_Emailer_Markdown_Parser_Interface {
     
     /**
      * Parse markdown text to HTML

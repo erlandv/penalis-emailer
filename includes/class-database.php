@@ -15,11 +15,11 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Class Penalis_Database
+ * Class Penalis_Emailer_Database
  *
  * Manages all custom database table operations for the plugin.
  */
-class Penalis_Database {
+class Penalis_Emailer_Database {
 
     /**
      * Current database schema version
@@ -206,7 +206,7 @@ class Penalis_Database {
     private static function migrate_from_options(): void {
         global $wpdb;
 
-        $legacy_data = get_option(Penalis_Config::OPTION_KEY_MANUAL_LOG, []);
+        $legacy_data = get_option(Penalis_Emailer_Config::OPTION_KEY_MANUAL_LOG, []);
 
         if (empty($legacy_data) || !is_array($legacy_data)) {
             return;
@@ -284,7 +284,7 @@ class Penalis_Database {
         }
 
         // Remove legacy option to free up autoload memory
-        delete_option(Penalis_Config::OPTION_KEY_MANUAL_LOG);
+        delete_option(Penalis_Emailer_Config::OPTION_KEY_MANUAL_LOG);
     }
 
     /**

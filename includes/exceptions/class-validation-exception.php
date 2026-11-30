@@ -15,11 +15,11 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Class Penalis_Validation_Exception
+ * Class Penalis_Emailer_Validation_Exception
  *
  * Thrown when data validation fails.
  */
-class Penalis_Validation_Exception extends Penalis_Exception {
+class Penalis_Emailer_Validation_Exception extends Penalis_Emailer_Exception {
     
     /**
      * Validation errors

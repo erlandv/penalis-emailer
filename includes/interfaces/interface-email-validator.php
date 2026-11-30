@@ -15,11 +15,11 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Interface Penalis_Email_Validator_Interface
+ * Interface Penalis_Emailer_Email_Validator_Interface
  *
  * Defines the contract for email validation services.
  */
-interface Penalis_Email_Validator_Interface {
+interface Penalis_Emailer_Email_Validator_Interface {
     
     /**
      * Validate manual email data

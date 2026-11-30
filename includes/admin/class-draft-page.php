@@ -15,44 +15,44 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Class Penalis_Draft_Page
+ * Class Penalis_Emailer_Draft_Page
  *
  * Manages the draft management interface.
  */
-class Penalis_Draft_Page extends Penalis_Admin_Page {
+class Penalis_Emailer_Draft_Page extends Penalis_Emailer_Admin_Page {
     
     /**
      * Email logger instance
      *
-     * @var Penalis_Email_Logger
+     * @var Penalis_Emailer_Email_Logger
      */
     private $logger;
     
     /**
      * Email sender instance
      *
-     * @var Penalis_Email_Sender
+     * @var Penalis_Emailer_Email_Sender
      */
     private $email_sender;
     
     /**
      * Email validator instance
      *
-     * @var Penalis_Email_Validator
+     * @var Penalis_Emailer_Email_Validator
      */
     private $validator;
     
     /**
      * Constructor
      *
-     * @param Penalis_Email_Logger    $logger       Email logger instance
-     * @param Penalis_Email_Sender    $email_sender Email sender instance
-     * @param Penalis_Email_Validator $validator    Email validator instance
+     * @param Penalis_Emailer_Email_Logger    $logger       Email logger instance
+     * @param Penalis_Emailer_Email_Sender    $email_sender Email sender instance
+     * @param Penalis_Emailer_Email_Validator $validator    Email validator instance
      */
     public function __construct(
-        Penalis_Email_Logger $logger,
-        Penalis_Email_Sender $email_sender,
-        Penalis_Email_Validator $validator
+        Penalis_Emailer_Email_Logger $logger,
+        Penalis_Emailer_Email_Sender $email_sender,
+        Penalis_Emailer_Email_Validator $validator
     ) {
         $this->logger = $logger;
         $this->email_sender = $email_sender;

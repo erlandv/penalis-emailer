@@ -15,13 +15,13 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Class Penalis_Email_Log_DB_Repository
+ * Class Penalis_Emailer_Email_Log_DB_Repository
  *
  * Stores email logs in a dedicated custom database table.
  * Implements the same interface as the legacy options repository,
  * so no changes are required in the layer above.
  */
-class Penalis_Email_Log_DB_Repository implements Penalis_Email_Log_Repository_Interface {
+class Penalis_Emailer_Email_Log_DB_Repository implements Penalis_Emailer_Email_Log_Repository_Interface {
 
     /**
      * Log table name
@@ -41,8 +41,8 @@ class Penalis_Email_Log_DB_Repository implements Penalis_Email_Log_Repository_In
      * Constructor
      */
     public function __construct() {
-        $this->log_table   = Penalis_Database::get_log_table();
-        $this->draft_table = Penalis_Database::get_draft_table();
+        $this->log_table   = Penalis_Emailer_Database::get_log_table();
+        $this->draft_table = Penalis_Emailer_Database::get_draft_table();
     }
 
     // =========================================================================

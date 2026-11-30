@@ -1,100 +1,87 @@
 # Penalis Emailer
 
-A WordPress plugin that automatically notifies post authors via HTML email when their posts are published, with a comprehensive admin interface for manual email management including background queue processing and draft management.
+A WordPress plugin for composing and sending manual bulk email announcements to Penalis writers, featuring background queue processing, draft management, single-recipient CC support, and delivery history.
 
-> **Note:** This plugin was originally developed for internal use at [Penalis](https://penalis.com). It is publicly available so others can use it in their own projects if they find it useful.
-
-![Dashboard](.github/screenshots/dashboard.png)
+This plugin is developed for internal use at [Penalis](https://penalis.com). Transactional emails (registration, password reset, and editorial publication notifications) are handled by [Penalis Platform](https://github.com/erlandv/penalis-platform); Penalis Emailer is dedicated exclusively to manual administrator-initiated emails.
 
 ## Why This Plugin Exists
 
-Most WordPress email plugins focus on newsletters or marketing automation.  
-Penalis Emailer was built specifically for editorial workflows and contributor communication inside content-driven teams.
+Most WordPress email plugins focus on newsletter marketing or external SaaS sync.  
+Penalis Emailer is built specifically for editorial teams that need to send clean, direct announcements to their WordPress writers:
 
-The plugin focuses on:
-- simple author notifications
-- internal editorial communication
-- background-safe delivery
-- lightweight architecture without external dependencies
+- manual single or bulk writer communication
+- background-safe delivery via WP-Cron with throttling and retry backoff
+- draft collaboration with auto-save and audit attribution
+- lightweight architecture with zero external dependencies and full compatibility alongside **Penalis Platform**
 
 ## Features
 
-- Automatic email notifications to post authors on publish
-- Manual email sending to selected authors and contributors
-- Emails sent in background batches via WP-Cron, fully configurable
-- Email draft management with auto-save and team transparency
-- Queue Monitor page for job tracking and configuration
-- Real-time progress banner with AJAX polling
-- Markdown-based email composer with responsive HTML rendering
-- Email activity history with bulk cleanup tools
+- **Manual Email Composer** — Markdown-based email editor with responsive HTML rendering, dynamic user placeholders, live preview modal, and single-recipient CC support (administrators & editors)
+- **Active Writer Selection** — Targets `penalis_writer`, `author`, and `contributor` roles with AJAX search, infinite scroll, and role quick-select (**All**, **Writers**, **Authors**, **Contributors**), automatically excluding `pending` and `suspended` accounts
+- **Background Queue System** — Sends emails asynchronously in configurable WP-Cron batches with per-email throttle delay and exponential retry backoff
+- **Draft Management** — Auto-saves drafts every 60 seconds while composing and tracks who created, last edited, and sent each draft
+- **Queue Monitor** — Tracks active and recently completed jobs, allows cancelling running jobs, and surfaces WP-Cron health warnings
+- **Email History** — Logs sent manual emails with recipient counts, recipient name tooltips, CC list, sender attribution, and bulk cleanup tools
+- **Centralized Settings** — Configure Default From Name, Header Logo URL, Queue & Throttling parameters, and opt-in uninstall data deletion
+- **Admin-Only Access** — Restricted to WordPress Administrators (`manage_options`)
 
 ## Requirements
 
 - WordPress 6.6 or higher
-- PHP 7.4 or higher
+- PHP 7.4 or higher (tested on PHP 8.4)
 - No external dependencies required
 
 ## Installation
 
-1. Download the latest ZIP from the [Releases](../../releases) page
-2. In WordPress admin, go to **Plugins → Add New → Upload Plugin**
-3. Upload the ZIP and click **Install Now**, then **Activate**
-4. *(Optional)* Configure an SMTP plugin for reliable email delivery
-5. *(Optional)* Adjust queue settings at **Penalis Email → Queue Monitor**
+1. Download the latest ZIP from the [Releases](../../releases) page (or symlink into `wp-content/plugins/penalis-emailer` for local development)
+2. In WordPress admin, go to **Plugins → Add New → Upload Plugin**, upload the ZIP, and click **Activate**
+3. Configure an SMTP plugin (e.g., FluentSMTP or WP Mail SMTP) for reliable delivery
+4. Review sender branding and queue throttling at **Penalis Email → Settings** (`admin.php?page=penalis-emailer-settings`)
 
 ## Usage
 
-### Automatic Notifications
+### Compose Email
 
-Once activated, the plugin automatically sends an email to the post author whenever a post is published. No configuration required. The email template can be customized at Penalis Email → Template Settings.
+Go to **Penalis Email → Compose Email**:
 
-### Manual Email Sending
+1. Enter the subject and sender display name (pre-filled from **Settings**)
+2. Write the message in Markdown using optional placeholders (`{USER_NAME}`, `{USER_EMAIL}`, `{USERNAME}`, `{DATE}`, `{SITE_NAME}`, `{SITE_URL}`)
+3. Select recipients from active writers (`penalis_writer`, `author`, `contributor`), and optionally add CC recipients when sending to a single user
+4. Click **Preview** to inspect the rendered HTML, then click **Send Email**
 
-![Compose Email](.github/screenshots/compose-email.png)
-
-Go to **Penalis Email → Compose**:
-
-1. Enter subject and from name
-2. Write the message in markdown
-3. Select recipients from authors and contributors
-4. Preview, then click **Send Email**
-
-Emails are sent asynchronously in the background. A progress banner shows real-time delivery status after sending.
+Emails are queued and sent asynchronously in the background. A real-time progress banner tracks delivery status.
 
 ### Drafts
 
-![Drafts Management](.github/screenshots/draft-management.png)
-
-Go to **Penalis Email → Drafts** to manage saved drafts. Drafts are auto-saved every 60 seconds while composing. Each draft records who created it, who last edited it, and who sent it.
+Go to **Penalis Email → Drafts** to manage saved drafts. Drafts auto-save every 60 seconds while composing and record who created, last edited, and sent them.
 
 ### Queue Monitor
 
-![Queue Monitor](.github/screenshots/queue-monitor.png)
-
-Go to **Penalis Email → Queue Monitor** to view active jobs, configure batch settings, and monitor queue statistics.
-
-### Template Customization
-
-![Template Settings](.github/screenshots/template-settings.png)
-
-Go to **Penalis Email → Template Settings** to customize the automatic email template using markdown and placeholders such as `{AUTHOR_NAME}`, `{POST_TITLE}`, and `{POST_URL}`.
+Go to **Penalis Email → Queue Monitor** to monitor active jobs, inspect recently completed batches, cancel running jobs, and check WP-Cron health.
 
 ### Email History
 
-![Email History](.github/screenshots/email-history.png)
+Go to **Penalis Email → Email History** to review sent manual emails, inspect recipient lists and CC addresses, or clean up old entries in bulk.
 
-Go to **Penalis Email → Email History** to view all sent emails. Manual and automatic emails are shown in separate tabs. Supports bulk delete and clear all per tab.
+### Settings
+
+Go to **Penalis Email → Settings** (`admin.php?page=penalis-emailer-settings`) to configure:
+
+- **Sender & Branding** — Default From Name and Header Logo URL
+- **Queue & Throttling** — Batch Size, Throttle Delay (ms), Batch Interval (seconds), and Max Retry Attempts
+- **Uninstall Settings** — Opt-in data deletion on plugin uninstall (disabled by default to prevent accidental data loss)
 
 ## Known Limitations
 
-- WP-Cron must be functioning correctly for queued emails to process
-- Queue processing speed depends on WP-Cron frequency and SMTP provider rate limits. Default settings send 30 emails/minute.
-- Designed primarily for editorial and contributor workflows, not bulk marketing campaigns
+- WP-Cron (or a real server cron hitting `wp-cron.php`) must be active for queued emails to process
+- Throughput depends on cron frequency, batch settings, and SMTP provider rate limits (default: 30 emails/minute)
+- Designed for internal editorial/writer announcements rather than high-volume marketing campaigns
 
 ## Documentation
 
-- [Developer Guide](./docs/developer-guide.md) — architecture, file structure, key components, configuration
-- [Hooks Reference](./docs/hooks.md) — all filters and actions with usage examples
+- [Developer Guide](./docs/developer-guide.md) — architecture, file structure, class prefixing, database schema, and configuration
+- [Hooks Reference](./docs/hooks.md) — active filters and actions with usage examples
+- [Changelog](./readme.txt) — release history in WordPress `readme.txt` format
 
 ## License
 

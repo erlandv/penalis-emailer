@@ -23,7 +23,7 @@ if (!defined('ABSPATH')) {
 
 $selected_recipients = $selected_recipients ?? [];
 $has_more            = $has_more ?? false;
-$batch_size          = Penalis_Config::RECIPIENTS_INITIAL_LOAD;
+$batch_size          = Penalis_Emailer_Config::RECIPIENTS_INITIAL_LOAD;
 ?>
 
 <div class="penalis-form-card penalis-recipients-card">
@@ -46,6 +46,9 @@ $batch_size          = Penalis_Config::RECIPIENTS_INITIAL_LOAD;
                 <button type="button" class="button button-small" id="select-all-users-btn"
                         data-total="<?php echo esc_attr($total_users); ?>">
                     <?php echo esc_html__('All', 'penalis-emailer'); ?>
+                </button>
+                <button type="button" class="button button-small" id="select-writers-btn">
+                    <?php echo esc_html__('Writers', 'penalis-emailer'); ?>
                 </button>
                 <button type="button" class="button button-small" id="select-authors-btn">
                     <?php echo esc_html__('Authors', 'penalis-emailer'); ?>
@@ -102,7 +105,7 @@ $batch_size          = Penalis_Config::RECIPIENTS_INITIAL_LOAD;
         <?php else: ?>
             <?php foreach ($users as $user): ?>
                 <?php
-                $user_roles  = implode(', ', array_map('ucfirst', $user->roles));
+                $user_roles  = implode(', ', array_map([Penalis_Emailer_Config::class, 'format_role_label'], $user->roles));
                 $is_selected = in_array($user->ID, array_map('intval', $selected_recipients), true);
                 ?>
                 <label class="penalis-user-item"

@@ -15,11 +15,11 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Abstract Class Penalis_Admin_Page
+ * Abstract Class Penalis_Emailer_Admin_Page
  *
  * Base class for admin pages with common functionality.
  */
-abstract class Penalis_Admin_Page {
+abstract class Penalis_Emailer_Admin_Page {
     
     /**
      * Page slug
@@ -174,8 +174,6 @@ abstract class Penalis_Admin_Page {
             'autosaveEnabled' => true, // Enable auto-save by default
             'nonces' => [
                 'preview' => wp_create_nonce('penalis_preview_email'),
-                'previewAuto' => wp_create_nonce('penalis_preview_auto_email'),
-                'testEmail' => wp_create_nonce('penalis_send_test_email'),
                 'getAllUserIds' => wp_create_nonce('penalis_get_all_user_ids'),
                 'getUsersByRole' => wp_create_nonce('penalis_get_users_by_role'),
                 'loadRecipients' => wp_create_nonce('penalis_load_recipients'),

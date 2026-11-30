@@ -15,80 +15,80 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Class Penalis_Admin_Interface
+ * Class Penalis_Emailer_Admin_Interface
  *
  * Main coordinator for admin interface.
  */
-class Penalis_Admin_Interface {
+class Penalis_Emailer_Admin_Interface {
     
     /**
      * Dashboard page instance
      *
-     * @var Penalis_Dashboard_Page
+     * @var Penalis_Emailer_Dashboard_Page
      */
     private $dashboard_page;
     
     /**
      * Compose page instance
      *
-     * @var Penalis_Compose_Page
+     * @var Penalis_Emailer_Compose_Page
      */
     private $compose_page;
     
     /**
      * History page instance
      *
-     * @var Penalis_History_Page
+     * @var Penalis_Emailer_History_Page
      */
     private $history_page;
     
     /**
      * Settings page instance
      *
-     * @var Penalis_Settings_Page
+     * @var Penalis_Emailer_Settings_Page
      */
     private $settings_page;
     
     /**
      * Draft page instance
      *
-     * @var Penalis_Draft_Page
+     * @var Penalis_Emailer_Draft_Page
      */
     private $draft_page;
     
     /**
      * AJAX handler instance
      *
-     * @var Penalis_Ajax_Handler
+     * @var Penalis_Emailer_Ajax_Handler
      */
     private $ajax_handler;
 
     /**
      * Queue monitor page instance
      *
-     * @var Penalis_Queue_Monitor_Page
+     * @var Penalis_Emailer_Queue_Monitor_Page
      */
     private $queue_monitor_page;
     
     /**
      * Constructor
      *
-     * @param Penalis_Dashboard_Page     $dashboard_page     Dashboard page instance
-     * @param Penalis_Compose_Page       $compose_page       Compose page instance
-     * @param Penalis_History_Page       $history_page       History page instance
-     * @param Penalis_Settings_Page      $settings_page      Settings page instance
-     * @param Penalis_Draft_Page         $draft_page         Draft page instance
-     * @param Penalis_Ajax_Handler       $ajax_handler       AJAX handler instance
-     * @param Penalis_Queue_Monitor_Page $queue_monitor_page Queue monitor page instance
+     * @param Penalis_Emailer_Dashboard_Page     $dashboard_page     Dashboard page instance
+     * @param Penalis_Emailer_Compose_Page       $compose_page       Compose page instance
+     * @param Penalis_Emailer_History_Page       $history_page       History page instance
+     * @param Penalis_Emailer_Settings_Page      $settings_page      Settings page instance
+     * @param Penalis_Emailer_Draft_Page         $draft_page         Draft page instance
+     * @param Penalis_Emailer_Ajax_Handler       $ajax_handler       AJAX handler instance
+     * @param Penalis_Emailer_Queue_Monitor_Page $queue_monitor_page Queue monitor page instance
      */
     public function __construct(
-        Penalis_Dashboard_Page $dashboard_page,
-        Penalis_Compose_Page $compose_page,
-        Penalis_History_Page $history_page,
-        Penalis_Settings_Page $settings_page,
-        Penalis_Draft_Page $draft_page,
-        Penalis_Ajax_Handler $ajax_handler,
-        Penalis_Queue_Monitor_Page $queue_monitor_page
+        Penalis_Emailer_Dashboard_Page $dashboard_page,
+        Penalis_Emailer_Compose_Page $compose_page,
+        Penalis_Emailer_History_Page $history_page,
+        Penalis_Emailer_Settings_Page $settings_page,
+        Penalis_Emailer_Draft_Page $draft_page,
+        Penalis_Emailer_Ajax_Handler $ajax_handler,
+        Penalis_Emailer_Queue_Monitor_Page $queue_monitor_page
     ) {
         $this->dashboard_page     = $dashboard_page;
         $this->compose_page       = $compose_page;
@@ -113,9 +113,8 @@ class Penalis_Admin_Interface {
         
         // Form submissions
         add_action('admin_post_penalis_send_email', [$this->compose_page, 'handle_submission']);
-        add_action('admin_post_penalis_save_template', [$this->settings_page, 'handle_save']);
-        add_action('admin_post_penalis_reset_template', [$this->settings_page, 'handle_reset']);
         add_action('admin_post_penalis_send_draft', [$this->draft_page, 'handle_send_draft']);
+        add_action('admin_post_penalis_save_general_settings', [$this->settings_page, 'handle_save_general_settings']);
         add_action('admin_post_penalis_save_uninstall_settings', [$this->settings_page, 'handle_save_uninstall_settings']);
         
         // Admin notices - single handler for all pages
@@ -126,23 +125,16 @@ class Penalis_Admin_Interface {
     }
     
     /**
-     * Add admin menu pages
-     *
-     * All menu items are registered with CAP_EDITOR so they are visible to
-     * both administrators and editors. Access control is enforced inside each
-     * page's render() method — editors see a "no access" notice on admin-only
-     * pages instead of a blank screen or a WordPress error.
+     * Add admin menu pages (Admin-only since v3.0.0)
      *
      * @return void
      */
     public function add_admin_menu(): void {
-        // Main menu page — clicking it lands on Dashboard (admin) or
-        // redirects to Email History (editor).
         add_menu_page(
             __('Penalis Email', 'penalis-emailer'),
             __('Penalis Email', 'penalis-emailer'),
-            Penalis_Config::CAP_EDITOR,
-            Penalis_Config::PAGE_SLUG,
+            Penalis_Emailer_Config::CAP_ADMIN,
+            Penalis_Emailer_Config::PAGE_SLUG,
             [$this, 'render_main_page'],
             'dashicons-email',
             30
@@ -150,60 +142,60 @@ class Penalis_Admin_Interface {
 
         // Dashboard submenu (same slug as main page — replaces the auto-duplicate)
         add_submenu_page(
-            Penalis_Config::PAGE_SLUG,
+            Penalis_Emailer_Config::PAGE_SLUG,
             __('Dashboard', 'penalis-emailer'),
             __('Dashboard', 'penalis-emailer'),
-            Penalis_Config::CAP_EDITOR,
-            Penalis_Config::PAGE_SLUG,
+            Penalis_Emailer_Config::CAP_ADMIN,
+            Penalis_Emailer_Config::PAGE_SLUG,
             [$this, 'render_main_page']
         );
 
         // Compose Email submenu
         add_submenu_page(
-            Penalis_Config::PAGE_SLUG,
+            Penalis_Emailer_Config::PAGE_SLUG,
             __('Compose Email', 'penalis-emailer'),
             __('Compose Email', 'penalis-emailer'),
-            Penalis_Config::CAP_EDITOR,
+            Penalis_Emailer_Config::CAP_ADMIN,
             'penalis-email-compose',
             [$this->compose_page, 'render']
         );
 
         // Draft Management submenu
         add_submenu_page(
-            Penalis_Config::PAGE_SLUG,
+            Penalis_Emailer_Config::PAGE_SLUG,
             __('Draft Management', 'penalis-emailer'),
             __('Drafts', 'penalis-emailer'),
-            Penalis_Config::CAP_EDITOR,
+            Penalis_Emailer_Config::CAP_ADMIN,
             'penalis-email-drafts',
             [$this->draft_page, 'render']
         );
 
-        // Email History submenu — accessible by editors (read-only, automatic tab)
+        // Email History submenu
         add_submenu_page(
-            Penalis_Config::PAGE_SLUG,
+            Penalis_Emailer_Config::PAGE_SLUG,
             __('Email History', 'penalis-emailer'),
             __('Email History', 'penalis-emailer'),
-            Penalis_Config::CAP_EDITOR,
+            Penalis_Emailer_Config::CAP_ADMIN,
             'penalis-email-history',
             [$this, 'render_history_page']
         );
 
-        // Template Settings submenu
+        // Settings submenu
         add_submenu_page(
-            Penalis_Config::PAGE_SLUG,
-            __('Email Template Settings', 'penalis-emailer'),
-            __('Template Settings', 'penalis-emailer'),
-            Penalis_Config::CAP_EDITOR,
-            Penalis_Config::SETTINGS_PAGE_SLUG,
+            Penalis_Emailer_Config::PAGE_SLUG,
+            __('Penalis Email Settings', 'penalis-emailer'),
+            __('Settings', 'penalis-emailer'),
+            Penalis_Emailer_Config::CAP_ADMIN,
+            Penalis_Emailer_Config::SETTINGS_PAGE_SLUG,
             [$this->settings_page, 'render']
         );
 
-        // Queue Monitor submenu (v2.0.0)
+        // Queue Monitor submenu
         add_submenu_page(
-            Penalis_Config::PAGE_SLUG,
+            Penalis_Emailer_Config::PAGE_SLUG,
             __('Queue Monitor', 'penalis-emailer'),
             __('Queue Monitor', 'penalis-emailer'),
-            Penalis_Config::CAP_EDITOR,
+            Penalis_Emailer_Config::CAP_ADMIN,
             'penalis-email-queue',
             [$this->queue_monitor_page, 'render']
         );
@@ -215,7 +207,7 @@ class Penalis_Admin_Interface {
      * @return void
      */
     public function render_main_page(): void {
-        if (!current_user_can(Penalis_Config::CAP_ADMIN)) {
+        if (!current_user_can(Penalis_Emailer_Config::CAP_ADMIN)) {
             $this->dashboard_page->render_no_access_page();
             return;
         }
@@ -256,11 +248,11 @@ class Penalis_Admin_Interface {
         }
         
         $our_pages = [
-            Penalis_Config::PAGE_SLUG,
+            Penalis_Emailer_Config::PAGE_SLUG,
             'penalis-email-compose',
             'penalis-email-drafts',
             'penalis-email-history',
-            Penalis_Config::SETTINGS_PAGE_SLUG,
+            Penalis_Emailer_Config::SETTINGS_PAGE_SLUG,
             'penalis-email-queue',
         ];
         
@@ -295,11 +287,11 @@ class Penalis_Admin_Interface {
     public function enqueue_admin_assets(string $hook): void {
         // Only load on our admin pages
         $our_pages = [
-            'toplevel_page_' . Penalis_Config::PAGE_SLUG,
+            'toplevel_page_' . Penalis_Emailer_Config::PAGE_SLUG,
             'penalis-email_page_penalis-email-compose',
             'penalis-email_page_penalis-email-drafts',
             'penalis-email_page_penalis-email-history',
-            'penalis-email_page_' . Penalis_Config::SETTINGS_PAGE_SLUG,
+            'penalis-email_page_' . Penalis_Emailer_Config::SETTINGS_PAGE_SLUG,
             'penalis-email_page_penalis-email-queue',
         ];
         
