@@ -4,7 +4,7 @@ Tags: email, newsletter, writers, bulk-email, queue, markdown, admin
 Requires at least: 6.6
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 3.0.0
+Stable tag: 3.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -61,6 +61,11 @@ Failed queue items are automatically retried with exponential backoff (5 minutes
 By default, all database tables, logs, drafts, and settings are preserved so reinstalling or updating never causes accidental data loss. To remove all data on uninstall, explicitly enable **Delete all plugin data when uninstalling** under **Penalis Email → Settings**.
 
 == Changelog ==
+
+= 3.0.1 =
+* Removed the hardcoded `From: <no-reply@domain>` email header from the queue processor so the sender email address is managed by the active WordPress/SMTP mailer (supporting default and fallback routing in plugins such as FluentSMTP).
+* Preserved custom per-email sender display names via a temporary `wp_mail_from_name` filter (respecting custom `From:` headers injected through `penalis_email_headers`).
+* Removed the unused `Penalis_Emailer_Config::get_from_email()` helper and updated the Settings description and hooks documentation.
 
 = 3.0.0 =
 * **Breaking:** Removed all automatic post-publish email features (`transition_post_status` hook, auto-email template editor, Automatic Emails history tab, post-meta tracking, and related AJAX/JS handlers). Transactional publish emails are now handled by Penalis Platform.
