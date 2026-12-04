@@ -95,9 +95,9 @@ class Penalis_Emailer_Settings_Page extends Penalis_Emailer_Admin_Page {
                                    required>
                             <p class="description">
                                 <?php
-                                printf(
-                                    esc_html__('Pre-filled sender display name in Compose Email. Emails are sent from %s.', 'penalis-emailer'),
-                                    '<code>' . esc_html(Penalis_Emailer_Config::get_from_email($default_from_name)) . '</code>'
+                                echo esc_html__(
+                                    'Pre-filled sender display name in Compose Email. The sender email address is managed by your active WordPress/SMTP mailer configuration.',
+                                    'penalis-emailer'
                                 );
                                 ?>
                             </p>

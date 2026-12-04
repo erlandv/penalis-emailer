@@ -178,12 +178,11 @@ class Penalis_Emailer_Email_Queue_Processor {
         $preheader  = mb_substr(wp_strip_all_tags($item['subject']), 0, 100);
         $email_html = $this->template->render_flexible_email($item['body'], $user_data, $preheader);
 
-        // Build headers
-        $site_domain = parse_url(home_url(), PHP_URL_HOST);
-        $from_name   = !empty($item['from_name']) ? $item['from_name'] : Penalis_Emailer_Config::get_default_from_name();
-        $headers     = [
+        // Build headers (delegate sender email address to the active WordPress/SMTP mailer)
+        $from_name = !empty($item['from_name']) ? (string) $item['from_name'] : Penalis_Emailer_Config::get_default_from_name();
+        $from_name = trim(str_replace(["\r", "\n"], '', $from_name));
+        $headers   = [
             'Content-Type: text/html; charset=UTF-8',
-            'From: ' . $from_name . ' <no-reply@' . $site_domain . '>',
         ];
 
         // Add CC header if cc_emails is set and non-empty
@@ -203,10 +202,35 @@ class Penalis_Emailer_Email_Queue_Processor {
         $body    = apply_filters('penalis_email_message', $email_html, 0);
         $headers = apply_filters('penalis_email_headers', $headers, 0);
 
-        // Set HTML content type
+        // Apply custom sender display name via wp_mail_from_name unless a custom From header was injected
+        $has_custom_from = false;
+        if (is_array($headers)) {
+            foreach ($headers as $header) {
+                if (is_string($header) && stripos(ltrim($header), 'from:') === 0) {
+                    $has_custom_from = true;
+                    break;
+                }
+            }
+        }
+
+        $from_name_filter = null;
+        if (!$has_custom_from && $from_name !== '') {
+            $from_name_filter = static function () use ($from_name): string {
+                return $from_name;
+            };
+            add_filter('wp_mail_from_name', $from_name_filter, 20);
+        }
+
+        // Set HTML content type and dispatch via wp_mail
         add_filter('wp_mail_content_type', [$this, 'set_html_content_type']);
-        $sent = wp_mail($user->user_email, $subject, $body, $headers);
-        remove_filter('wp_mail_content_type', [$this, 'set_html_content_type']);
+        try {
+            $sent = wp_mail($user->user_email, $subject, $body, $headers);
+        } finally {
+            remove_filter('wp_mail_content_type', [$this, 'set_html_content_type']);
+            if ($from_name_filter !== null) {
+                remove_filter('wp_mail_from_name', $from_name_filter, 20);
+            }
+        }
 
         return (bool) $sent;
     }

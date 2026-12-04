@@ -98,7 +98,7 @@ add_filter('penalis_email_message', function(string $message, int $post_id): str
 Modify the email headers array (e.g. add `Reply-To`) before `wp_mail()` is called.
 
 **Parameters:**
-- `$headers` *(array)* — current headers array (includes `Content-Type`, `From`, and optional `Cc`)
+- `$headers` *(array)* — current headers array (includes `Content-Type` and optional `Cc`; the sender email address is delegated to the active WordPress/SMTP mailer while the display name is passed via `wp_mail_from_name`)
 - `$post_id` *(int)* — always `0` for manual emails
 
 ```php

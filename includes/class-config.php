@@ -90,18 +90,6 @@ class Penalis_Emailer_Config {
     }
 
     /**
-     * Get from email address based on site domain
-     *
-     * @param string $from_name From name
-     * @return string From email header
-     */
-    public static function get_from_email(string $from_name = ''): string {
-        $from_name   = $from_name !== '' ? $from_name : self::get_default_from_name();
-        $site_domain = parse_url(home_url(), PHP_URL_HOST);
-        return $from_name . ' <no-reply@' . $site_domain . '>';
-    }
-
-    /**
      * Get eligible user roles
      *
      * @return array Array of role names
